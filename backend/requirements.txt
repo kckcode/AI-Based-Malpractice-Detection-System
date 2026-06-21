@@ -1,0 +1,6 @@
+fastapi
+uvicorn
+sqlalchemy
+databases[sqlite]
+opencv-python>=4.10.0
+numpy

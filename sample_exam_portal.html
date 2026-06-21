@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>University Exam Portal</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .exam-header { background: #f0f0f0; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        .monitoring-notice { background: #e8f4f0; border: 1px solid #2b7a78; padding: 15px; border-radius: 8px; margin-bottom: 20px; }
+        .exam-content { background: #fff; padding: 20px; border: 1px solid #ddd; border-radius: 8px; }
+        .monitoring-badge { background: #2b7a78; color: white; padding: 5px 10px; border-radius: 20px; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="exam-header">
+        <h1>Computer Science Final Exam</h1>
+        <p>Duration: 2 hours | Questions: 50 | Total Marks: 100</p>
+        <div class="monitoring-notice">
+            <h3>🛡️ AI Proctoring Active</h3>
+            <p>This exam is being monitored by our AI proctoring system. Please ensure:</p>
+            <ul>
+                <li>Your face is clearly visible to the camera</li>
+                <li>No other persons are in the frame</li>
+                <li>You remain on this tab throughout the exam</li>
+                <li>Mobile phones and other devices are turned off</li>
+            </ul>
+            <p><span class="monitoring-badge">MONITORING ACTIVE</span></p>
+        </div>
+    </div>
+
+    <div class="exam-content">
+        <h2>Question 1: What is polymorphism in OOP?</h2>
+        <form>
+            <input type="radio" name="q1" value="a"> A) Multiple inheritance<br>
+            <input type="radio" name="q1" value="b"> B) Method overriding<br>
+            <input type="radio" name="q1" value="c"> C) Data encapsulation<br>
+            <input type="radio" name="q1" value="d"> D) Exception handling<br>
+            <br>
+            <button type="submit">Submit Answer</button>
+        </form>
+    </div>
+
+    <!-- AI Monitoring Integration -->
+    <script>
+        // Check if monitoring system is running
+        function checkMonitoringStatus() {
+            fetch('http://localhost:8000/detection/status')
+                .then(response => response.json())
+                .then(data => {
+                    if (!data.active) {
+                        alert('AI Monitoring is not active. Please start monitoring before beginning the exam.');
+                        window.open('ai_monitoring_system.html', '_blank');
+                    }
+                })
+                .catch(error => {
+                    console.log('Monitoring system not detected. Opening monitoring window...');
+                    window.open('ai_monitoring_system.html', '_blank');
+                });
+        }
+
+        // Start monitoring check when page loads
+        window.onload = function() {
+            checkMonitoringStatus();
+            // Check every 30 seconds
+            setInterval(checkMonitoringStatus, 30000);
+        };
+
+        // Warn before closing tab
+        window.onbeforeunload = function() {
+            return "Are you sure you want to leave? This may be flagged as a violation.";
+        };
+    </script>
+</body>
+</html>

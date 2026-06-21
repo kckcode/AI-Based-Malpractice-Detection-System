@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Interface with Advanced AI Proctoring</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="exam_integration.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div class="dashboard-header">
+            <h2>Online Exam</h2>
+            <div class="timer" id="timer">10:00</div>
+        </div>
+
+        <div class="video-container" style="background:#fef9ec; padding:10px; border:1px solid #F2C14E; border-radius:8px;">
+            <h3>AI Proctoring Required</h3>
+            <p style="font-size:14px;">The AI monitoring system will open in a separate window. Please keep it open during the exam.</p>
+        </div>
+
+        <div id="start-section" style="text-align:center; padding:20px;">
+            <button id="startExamBtn" class="btn btn-primary" disabled>Initialize Exam...</button>
+        </div>
+
+        <div id="questions-container" style="display:none;">
+            <!-- Questions loaded here dynamically -->
+        </div>
+
+        <button id="submitExamBtn" class="btn btn-success" style="display:none;">Submit Exam</button>
+        
+        <div id="result-msg" style="margin-top: 15px; font-weight: bold;"></div>
+    </div>
+
+    <script>
+        // Override the default DOMContentLoaded from exam_integration.js slightly for our simple test
+        document.getElementById('startExamBtn').addEventListener('click', function() {
+            this.style.display = 'none';
+            document.getElementById('questions-container').style.display = 'block';
+            document.getElementById('questions-container').innerHTML = `
+                <div class="question-block">
+                    <p><strong>Q1: What does AI stand for?</strong></p>
+                    <div class="options">
+                        <label><input type="radio" name="q1" value="A"> A) Artificial Intelligence</label><br>
+                        <label><input type="radio" name="q1" value="B"> B) Automated Interface</label>
+                    </div>
+                </div>
+            `;
+            document.getElementById('submitExamBtn').style.display = 'inline-block';
+        });
+        
+        document.getElementById('submitExamBtn').addEventListener('click', function() {
+            document.getElementById('questions-container').style.display = 'none';
+            this.style.display = 'none';
+            document.getElementById('result-msg').innerText = "Exam Submitted Successfully!";
+        });
+    </script>
+</body>
+</html>

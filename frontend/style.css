@@ -1,0 +1,120 @@
+body {
+    font-family: Arial, sans-serif;
+    background-color: #f4f4f9;
+    margin: 0;
+    padding: 0;
+}
+
+.container {
+    max-width: 800px;
+    margin: 50px auto;
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+
+h1, h2, h3 {
+    color: #333;
+}
+
+.form-group {
+    margin-bottom: 15px;
+}
+
+label {
+    display: block;
+    margin-bottom: 5px;
+    font-weight: bold;
+}
+
+input[type="text"], input[type="password"] {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    box-sizing: border-box;
+}
+
+button {
+    background-color: #0056b3;
+    color: white;
+    border: none;
+    padding: 10px 15px;
+    cursor: pointer;
+    border-radius: 4px;
+    font-size: 16px;
+}
+
+button:hover {
+    background-color: #004494;
+}
+
+.error-message {
+    color: red;
+    margin-top: 10px;
+}
+
+/* Exam specific */
+.question-block {
+    margin-bottom: 20px;
+    padding: 15px;
+    background: #f9f9f9;
+    border-left: 4px solid #0056b3;
+}
+
+.options label {
+    font-weight: normal;
+    display: inline-block;
+    margin-right: 15px;
+}
+
+.timer {
+    font-size: 20px;
+    font-weight: bold;
+    color: #d9534f;
+    float: right;
+}
+
+.video-container {
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+#proctor-video {
+    width: 320px;
+    height: 240px;
+    border: 2px solid #ccc;
+    border-radius: 4px;
+    background-color: #000;
+}
+
+/* Admin Dashboard */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 20px;
+}
+
+table, th, td {
+    border: 1px solid #ddd;
+}
+
+th, td {
+    padding: 10px;
+    text-align: left;
+}
+
+th {
+    background-color: #f2f2f2;
+}
+
+.alert-row {
+    background-color: #ffe6e6;
+}
+
+.dashboard-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}

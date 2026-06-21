@@ -1,0 +1,2146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>AI Malpractice & Website Change Detection System</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --primary:#2B7A78;--primary-d:#1f5c5a;--primary-l:#3aafa9;--primary-bg:#e8f5f5;
+  --accent:#F2C14E;--accent-bg:#fef9ec;--accent-d:#d4a017;
+  --danger:#E85A4F;--danger-bg:#fdecea;
+  --success:#4CAF50;--success-bg:#e8f5e9;
+  --warning:#F97316;--warning-bg:#fff3e0;
+  --bg:#F6F7F9;--card:#fff;--text:#333;--text-mid:#666;--text-light:#999;
+  --border:#E5E7EB;--border-d:#D1D5DB;
+  --sidebar-w:240px;--topnav-h:64px;
+  --r:8px;--rl:12px;
+  --sh:0 1px 3px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.06);
+  --shm:0 4px 12px rgba(0,0,0,.1);
+  --shl:0 8px 32px rgba(0,0,0,.14);
+  --font:'Inter',sans-serif;
+}
+html,body{height:100%;font-family:var(--font);background:var(--bg);color:var(--text);font-size:16px;line-height:1.5}
+button,input,select,textarea{font-family:inherit}
+a{color:inherit;text-decoration:none}
+.screen{display:none;min-height:100vh}
+.screen.active{display:flex;flex-direction:column}
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:var(--r);font-size:14px;font-weight:600;cursor:pointer;border:none;transition:all .18s;white-space:nowrap}
+.btn-primary{background:var(--primary);color:#fff}.btn-primary:hover{background:var(--primary-d);box-shadow:0 4px 12px rgba(43,122,120,.3)}
+.btn-secondary{background:transparent;color:var(--primary);border:1.5px solid var(--primary)}.btn-secondary:hover{background:var(--primary-bg)}
+.btn-danger{background:var(--danger);color:#fff}.btn-danger:hover{background:#c0392b}
+.btn-accent{background:var(--accent);color:#333}.btn-accent:hover{background:var(--accent-d)}
+.btn-ghost{background:transparent;color:var(--text-mid);border:1px solid var(--border)}.btn-ghost:hover{background:var(--bg);border-color:var(--border-d)}
+.btn-sm{padding:5px 12px;font-size:13px}.btn-xs{padding:3px 8px;font-size:12px}
+/* BADGES */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:100px;font-size:12px;font-weight:600}
+.badge-danger{background:var(--danger-bg);color:var(--danger)}
+.badge-warning{background:var(--warning-bg);color:var(--warning)}
+.badge-success{background:var(--success-bg);color:#2e7d32}
+.badge-primary{background:var(--primary-bg);color:var(--primary)}
+.badge-accent{background:var(--accent-bg);color:#92620a}
+.badge-neutral{background:#F3F4F6;color:var(--text-mid)}
+/* INPUTS */
+.input{width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:var(--r);font-size:14px;color:var(--text);background:#fff;outline:none;transition:border-color .2s,box-shadow .2s}
+.input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(43,122,120,.12)}
+label.fl{display:block;font-size:13px;font-weight:600;color:var(--text-mid);margin-bottom:5px}
+/* CARDS */
+.card{background:var(--card);border-radius:var(--rl);border:1px solid var(--border);box-shadow:var(--sh)}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-body{padding:20px}
+.card-title{font-size:15px;font-weight:700;color:var(--text)}
+/* TABLE */
+.tw{overflow-x:auto;border-radius:var(--rl);border:1px solid var(--border)}
+table{width:100%;border-collapse:collapse;background:#fff}
+thead th{padding:11px 16px;text-align:left;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--text-light);background:#F9FAFB;border-bottom:1px solid var(--border)}
+tbody td{padding:13px 16px;font-size:14px;color:var(--text);border-bottom:1px solid #F3F4F6}
+tbody tr:last-child td{border-bottom:none}
+tbody tr:hover{background:#F9FAFB;cursor:pointer}
+.tc{width:16px;height:16px;cursor:pointer;accent-color:var(--primary)}
+/* MODAL */
+.mo{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:1000;align-items:center;justify-content:center;backdrop-filter:blur(2px)}
+.mo.open{display:flex}
+.modal{background:#fff;border-radius:var(--rl);box-shadow:var(--shl);width:min(800px,95vw);max-height:90vh;overflow-y:auto;animation:mIn .25s cubic-bezier(.22,1,.36,1) both}
+.modal-sm{max-width:460px}
+@keyframes mIn{from{opacity:0;transform:scale(.96) translateY(12px)}to{opacity:1;transform:none}}
+.mh{padding:20px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#fff;z-index:1}
+.mb{padding:24px}.mf{padding:16px 24px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:10px}
+.xbtn{width:32px;height:32px;border-radius:6px;border:1px solid var(--border);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-mid);font-size:18px}
+.xbtn:hover{background:var(--bg)}
+/* TOAST */
+#tc{position:fixed;bottom:24px;right:24px;z-index:9999;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.toast{display:flex;align-items:center;gap:10px;padding:12px 16px;background:#fff;border-radius:var(--r);box-shadow:var(--shl);border-left:4px solid var(--primary);font-size:14px;font-weight:500;min-width:280px;animation:tIn .3s ease both;pointer-events:all}
+.toast.success{border-color:var(--success)}.toast.danger{border-color:var(--danger)}.toast.warning{border-color:var(--warning)}
+@keyframes tIn{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+/* DIVIDER */
+.divider{height:1px;background:var(--border);margin:16px 0}
+/* TOGGLE */
+.toggle{position:relative;width:44px;height:24px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0;position:absolute}
+.ts{position:absolute;inset:0;background:#D1D5DB;border-radius:100px;cursor:pointer;transition:background .2s}
+.ts::before{content:'';position:absolute;height:18px;width:18px;left:3px;top:3px;background:#fff;border-radius:50%;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle input:checked+.ts{background:var(--primary)}
+.toggle input:checked+.ts::before{transform:translateX(20px)}
+/* APP SHELL */
+.topnav{height:var(--topnav-h);background:#fff;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;position:sticky;top:0;z-index:200;flex-shrink:0}
+.tnlogo{display:flex;align-items:center;gap:10px;width:var(--sidebar-w);flex-shrink:0;min-width:0}
+.tnlm{width:36px;height:36px;background:linear-gradient(135deg,var(--primary),var(--primary-l));border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.tnlm svg{width:18px;height:18px;fill:#fff}
+.tnlt{font-size:14px;font-weight:800;color:var(--text);line-height:1.1;white-space:nowrap}
+.tnls{font-size:10px;color:var(--text-light)}
+.tnsearch{flex:1;max-width:380px;position:relative}
+.tnsearch svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:15px;height:15px;stroke:var(--text-light);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tnsearch .input{padding:8px 12px 8px 34px;font-size:13px}
+.tnr{margin-left:auto;display:flex;align-items:center;gap:10px}
+.ib{width:36px;height:36px;border-radius:8px;border:1px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;transition:all .18s}
+.ib svg{width:18px;height:18px;stroke:var(--text-mid);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib:hover{border-color:var(--primary);background:var(--primary-bg)}
+.nbadge{position:absolute;top:-3px;right:-3px;width:16px;height:16px;background:var(--danger);border-radius:50%;font-size:9px;font-weight:700;color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
+.av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,var(--primary),var(--primary-l));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#fff;cursor:pointer;border:2px solid transparent;transition:border-color .18s}
+.av:hover{border-color:var(--primary)}
+.app-body{display:flex;flex:1;overflow:hidden;min-height:calc(100vh - var(--topnav-h))}
+/* SIDEBAR */
+.sidebar{width:var(--sidebar-w);background:#fff;border-right:1px solid var(--border);display:flex;flex-direction:column;transition:width .28s cubic-bezier(.4,0,.2,1);overflow:hidden;flex-shrink:0;position:sticky;top:var(--topnav-h);height:calc(100vh - var(--topnav-h));align-self:flex-start}
+.sidebar.collapsed{width:56px}
+.sbtog{padding:10px 12px;display:flex;align-items:center;justify-content:flex-end;border-bottom:1px solid var(--border)}
+.sbtb{width:28px;height:28px;border-radius:6px;border:1px solid var(--border);background:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-mid);transition:all .18s}
+.sbtb:hover{background:var(--bg)}
+.sbtb svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .28s}
+.sidebar.collapsed .sbtb svg{transform:rotate(180deg)}
+.sbnav{flex:1;padding:8px 0;overflow-y:auto;overflow-x:hidden}
+.sbgl{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--text-light);padding:8px 16px 4px;white-space:nowrap;transition:opacity .2s}
+.sidebar.collapsed .sbgl{opacity:0}
+.sbi{display:flex;align-items:center;gap:12px;padding:10px 16px;cursor:pointer;color:var(--text-mid);font-size:14px;font-weight:500;transition:all .18s;position:relative;white-space:nowrap;overflow:hidden}
+.sbi svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.sbi:hover{background:var(--bg);color:var(--text)}
+.sbi.active{background:var(--primary-bg);color:var(--primary);font-weight:600}
+.sbi.active svg{stroke:var(--primary)}
+.sbi.active::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--primary);border-radius:0 3px 3px 0}
+.sbib{margin-left:auto;background:var(--danger);color:#fff;font-size:11px;font-weight:700;padding:1px 6px;border-radius:100px;flex-shrink:0}
+.sbi.danger-item{color:var(--danger)}.sbi.danger-item:hover{background:var(--danger-bg)}
+.sbfoot{padding:12px 0;border-top:1px solid var(--border)}
+.sidebar.collapsed .sbi-text,.sidebar.collapsed .sbib{display:none}
+/* MAIN */
+.main{flex:1;overflow-y:auto;padding:24px;background:var(--bg)}
+.view{display:none}.view.active{display:block}
+/* PAGE TITLE */
+.ptb{margin-bottom:20px}
+.pt{font-size:22px;font-weight:700;color:var(--text)}
+.ps{font-size:14px;color:var(--text-mid);margin-top:4px}
+/* KPI */
+.kpi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:20px}
+.kpi-card{background:#fff;border-radius:var(--rl);border:1px solid var(--border);padding:20px;display:flex;flex-direction:column;gap:12px;transition:box-shadow .18s,transform .18s}
+.kpi-card:hover{box-shadow:var(--shm);transform:translateY(-2px)}
+.kpi-top{display:flex;justify-content:space-between;align-items:center}
+.kpi-icon{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center}
+.kpi-icon svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.kpi-icon.teal{background:linear-gradient(135deg,var(--primary),var(--primary-l))}
+.kpi-icon.red{background:linear-gradient(135deg,#c0392b,var(--danger))}
+.kpi-icon.green{background:linear-gradient(135deg,#2e7d32,var(--success))}
+.kpi-icon.amber{background:linear-gradient(135deg,var(--accent-d),var(--accent))}
+.kpi-num{font-size:32px;font-weight:800;color:var(--text);line-height:1}
+.kpi-label{font-size:13px;color:var(--text-mid);font-weight:500}
+.kpi-delta{font-size:12px;font-weight:600;padding:3px 8px;border-radius:100px}
+.kpi-delta.up{background:var(--success-bg);color:#2e7d32}
+.kpi-delta.down{background:var(--danger-bg);color:var(--danger)}
+.kpi-delta.neutral{background:#F3F4F6;color:var(--text-mid)}
+/* ALERT FEED */
+.afi{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid #F3F4F6}
+.afi:last-child{border-bottom:none}
+.afd{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:5px}
+.afd.danger{background:var(--danger)}.afd.warning{background:var(--warning)}.afd.success{background:var(--success)}.afd.primary{background:var(--primary)}.afd.accent{background:var(--accent)}
+.afb{flex:1;min-width:0}
+.aft{font-size:13px;font-weight:600;color:var(--text)}
+.afm{font-size:12px;color:var(--text-light);margin-top:2px}
+.afti{font-size:12px;color:var(--text-light);flex-shrink:0}
+/* BLINK */
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+/* TIMELINE */
+.timeline{display:flex;gap:0;overflow-x:auto;padding-bottom:4px}
+.te{display:flex;flex-direction:column;align-items:center;min-width:80px;position:relative;cursor:pointer}
+.te::before{content:'';position:absolute;top:14px;left:50%;width:100%;height:2px;background:var(--border)}
+.te:last-child::before{display:none}
+.td{width:28px;height:28px;border-radius:50%;border:2px solid var(--border);background:#fff;display:flex;align-items:center;justify-content:center;z-index:1;position:relative}
+.td svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.td.danger{border-color:var(--danger);color:var(--danger);background:var(--danger-bg)}
+.td.warning{border-color:var(--warning);color:var(--warning);background:var(--warning-bg)}
+.td.primary{border-color:var(--primary);color:var(--primary);background:var(--primary-bg)}
+.td.success{border-color:var(--success);color:var(--success);background:var(--success-bg)}
+.tl{font-size:10px;color:var(--text-light);margin-top:4px;text-align:center}
+/* CANDIDATE */
+.cr{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #F3F4F6;cursor:pointer;transition:background .15s;border-radius:6px}
+.cr:last-child{border-bottom:none}
+.cr:hover{background:#F9FAFB;padding:10px 8px;margin:0 -8px}
+.cav{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;flex-shrink:0}
+/* SITE CARD */
+.sc{background:#fff;border-radius:var(--rl);border:1px solid var(--border);padding:16px 20px;display:flex;align-items:center;gap:16px;transition:box-shadow .18s,border-color .18s}
+.sc:hover{box-shadow:var(--shm);border-color:var(--border-d)}
+.ssd{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+.ssd.success{background:var(--success);box-shadow:0 0 6px rgba(76,175,80,.4)}
+.ssd.danger{background:var(--danger);box-shadow:0 0 6px rgba(232,90,79,.4)}
+.ssd.warning{background:var(--warning);box-shadow:0 0 6px rgba(249,115,22,.4)}
+.si{flex:1;min-width:0}
+.sn{font-size:14px;font-weight:600;color:var(--text)}
+.sm{font-size:12px;color:var(--text-light);margin-top:2px}
+/* DIFF */
+.dp{flex:1;border-radius:var(--r);border:1px solid var(--border);overflow:hidden}
+.dph{padding:10px 14px;background:#F9FAFB;border-bottom:1px solid var(--border);font-size:13px;font-weight:600}
+.dpb{padding:14px;font-size:13px;line-height:1.8;font-family:monospace;height:240px;overflow-y:auto;white-space:pre-wrap;word-break:break-all}
+.da{background:#e8f5e9;color:#2e7d32;padding:0 3px;border-radius:2px}
+.dr{background:#fdecea;color:var(--danger);padding:0 3px;border-radius:2px;text-decoration:line-through}
+/* SETTINGS TABS */
+.stab-nav{display:flex;border-bottom:1px solid var(--border);margin-bottom:24px}
+.stab{padding:12px 20px;font-size:14px;font-weight:500;color:var(--text-mid);cursor:pointer;border-bottom:2px solid transparent;transition:all .18s}
+.stab:hover{color:var(--text)}.stab.active{color:var(--primary);border-bottom-color:var(--primary);font-weight:600}
+.tw-wrap{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-bottom:1px solid #F3F4F6}
+.tw-wrap:last-child{border-bottom:none}
+.twl{font-size:14px;font-weight:500;color:var(--text)}
+.tws{font-size:12px;color:var(--text-light);margin-top:2px}
+/* PROGRESS */
+.pb-wrap{height:6px;background:#E5E7EB;border-radius:100px;overflow:hidden;margin:10px 0}
+.pb-fill{height:100%;background:linear-gradient(90deg,var(--primary),var(--primary-l));border-radius:100px;transition:width .1s linear}
+/* CHART */
+.chart-bars{background:var(--bg);border-radius:var(--r);height:160px;display:flex;align-items:flex-end;padding:16px 12px 0;gap:6px;overflow:hidden}
+.cb{border-radius:4px 4px 0 0;flex:1;transition:height .3s,opacity .18s;cursor:pointer}
+.cb:hover{opacity:.8}
+/* ONBOARD */
+.onb-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:800;pointer-events:none}
+.onb-overlay.open{display:block}
+.ttip{position:absolute;background:#fff;border-radius:var(--rl);box-shadow:var(--shl);padding:16px 20px;width:270px;pointer-events:all;z-index:801;border:1px solid var(--border)}
+.ttip-step{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--primary);margin-bottom:6px}
+.ttip-title{font-size:14px;font-weight:700;color:var(--text);margin-bottom:6px}
+.ttip-desc{font-size:13px;color:var(--text-mid);line-height:1.5;margin-bottom:12px}
+.ttip-footer{display:flex;justify-content:space-between;align-items:center}
+.ttip-dots{display:flex;gap:4px}
+.ttip-dot{width:6px;height:6px;border-radius:50%;background:var(--border)}
+.ttip-dot.active{background:var(--primary)}
+/* LEGEND */
+.legend{display:flex;gap:16px;flex-wrap:wrap}
+.li{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-mid)}
+.ld{width:8px;height:8px;border-radius:50%}
+/* RESPONSIVE */
+@media(max-width:900px){
+  .kpi-row{grid-template-columns:1fr 1fr}
+  .dash-grid,.exam-grid{grid-template-columns:1fr}
+}
+@media(max-width:640px){
+  .sidebar{display:none}.main{padding:16px}
+  .kpi-row{grid-template-columns:1fr}
+}
+/* ═══ DESIGN SYSTEM PAGE ═══ */
+#ds-page{background:#fff;min-height:100vh;padding:40px;display:none}
+#ds-page.active{display:block}
+.ds-section{margin-bottom:48px}
+.ds-section-title{font-size:20px;font-weight:700;color:var(--text);margin-bottom:6px;padding-bottom:10px;border-bottom:2px solid var(--primary)}
+.ds-section-sub{font-size:13px;color:var(--text-light);margin-bottom:24px}
+.ds-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px}
+.ds-token{border:1px solid var(--border);border-radius:var(--r);overflow:hidden}
+.ds-color-swatch{height:60px}
+.ds-token-body{padding:10px 12px}
+.ds-token-name{font-size:13px;font-weight:700;color:var(--text)}
+.ds-token-val{font-size:11px;color:var(--text-light);font-family:monospace;margin-top:2px}
+.ds-type-row{display:flex;align-items:baseline;gap:16px;padding:12px 0;border-bottom:1px solid #F3F4F6}
+.ds-type-row:last-child{border-bottom:none}
+.ds-type-label{width:120px;font-size:12px;color:var(--text-light);flex-shrink:0}
+.ds-comp-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:16px;background:var(--bg);border-radius:var(--r);margin-bottom:10px}
+.ds-icon-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:12px}
+.ds-icon-item{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border:1px solid var(--border);border-radius:var(--r);background:#fff;cursor:default}
+.ds-icon-item:hover{border-color:var(--primary);background:var(--primary-bg)}
+.ds-icon-item svg{width:24px;height:24px;stroke:var(--primary);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ds-icon-item span{font-size:10px;color:var(--text-light);text-align:center}
+/* ═══ ANNOTATIONS PAGE ═══ */
+#ann-page{background:#fff;min-height:100vh;padding:40px;display:none}
+#ann-page.active{display:block}
+.ann-screen{border:1px solid var(--border);border-radius:var(--rl);margin-bottom:32px;overflow:hidden}
+.ann-screen-header{padding:16px 24px;background:linear-gradient(135deg,var(--primary-bg),#fff);border-bottom:1px solid var(--border);display:flex;align-items:flex-start;justify-content:space-between;gap:20px}
+.ann-screen-title{font-size:16px;font-weight:700;color:var(--text)}
+.ann-screen-id{font-size:12px;color:var(--text-light);margin-top:2px;font-family:monospace}
+.ann-body{padding:24px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px}
+.ann-note{background:var(--bg);border-radius:var(--r);padding:14px;border-left:4px solid var(--primary)}
+.ann-note.warning{border-left-color:var(--warning)}
+.ann-note.success{border-left-color:var(--success)}
+.ann-note.accent{border-left-color:var(--accent)}
+.ann-note-type{font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--primary);margin-bottom:6px}
+.ann-note.warning .ann-note-type{color:var(--warning)}
+.ann-note.success .ann-note-type{color:var(--success)}
+.ann-note.accent .ann-note-type{color:var(--accent-d)}
+.ann-note-title{font-size:13px;font-weight:700;color:var(--text);margin-bottom:6px}
+.ann-note-body{font-size:12px;color:var(--text-mid);line-height:1.5}
+.ann-score-chip{font-size:11px;font-weight:700;padding:3px 10px;border-radius:100px;white-space:nowrap}
+/* LIVE PILL */
+.live-pill{display:flex;align-items:center;gap:6px;background:var(--danger);color:#fff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:100px;letter-spacing:.05em}
+.live-pill span{width:6px;height:6px;background:#fff;border-radius:50%;animation:blink 1.2s ease-in-out infinite}
+/* THUMB */
+.sthumb{width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,#1a2a2a,var(--primary));border-radius:8px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.sthumb-ic{width:48px;height:48px;background:rgba(255,255,255,.1);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.sthumb-ic svg{width:28px;height:28px;stroke:rgba(255,255,255,.6);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+.sthumb-ov{position:absolute;bottom:0;left:0;right:0;padding:10px;background:linear-gradient(transparent,rgba(0,0,0,.7));display:flex;justify-content:space-between;align-items:center}
+/* EXAM VIDEO */
+.evid{width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,#0f1a1a,#1a3535);border-radius:var(--rl);display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.evid-ic{width:64px;height:64px;background:rgba(255,255,255,.1);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.evid-ic svg{width:36px;height:36px;stroke:rgba(255,255,255,.5);fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+/* EVIDENCE */
+.evf{background:var(--bg);border-radius:var(--r);aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;border:1px solid var(--border);position:relative;overflow:hidden}
+.evfl{position:absolute;bottom:6px;left:8px;font-size:10px;color:var(--text-light);background:rgba(255,255,255,.9);padding:2px 6px;border-radius:4px}
+</style>
+</style>
+</head>
+<body>
+<div id="tc"></div>
+
+<!-- ══════ ONBOARDING OVERLAY ══════ -->
+<div class="onb-overlay" id="onb">
+  <div class="ttip" id="tt1" style="top:80px;left:270px">
+    <div class="ttip-step">Step 1 of 3</div>
+    <div class="ttip-title">📊 Dashboard Overview</div>
+    <div class="ttip-desc">Your command centre. Monitor active exams, flagged sessions, and website health at a glance using the KPI cards and live alerts feed.</div>
+    <div class="ttip-footer"><div class="ttip-dots"><div class="ttip-dot active"></div><div class="ttip-dot"></div><div class="ttip-dot"></div></div><button class="btn btn-primary btn-xs" onclick="ntt(2)">Next →</button></div>
+    <div style="position:absolute;left:24px;bottom:-7px;width:12px;height:12px;background:#fff;border-right:1px solid var(--border);border-bottom:1px solid var(--border);transform:rotate(45deg)"></div>
+  </div>
+  <div class="ttip" id="tt2" style="top:80px;left:270px;display:none">
+    <div class="ttip-step">Step 2 of 3</div>
+    <div class="ttip-title">▶ Start Monitoring</div>
+    <div class="ttip-desc">Click "Start Monitoring" from the quick actions bar to begin an exam session. All candidates are tracked in real time using AI face detection.</div>
+    <div class="ttip-footer"><div class="ttip-dots"><div class="ttip-dot"></div><div class="ttip-dot active"></div><div class="ttip-dot"></div></div><div style="display:flex;gap:6px"><button class="btn btn-ghost btn-xs" onclick="ntt(1)">← Back</button><button class="btn btn-primary btn-xs" onclick="ntt(3)">Next →</button></div></div>
+  </div>
+  <div class="ttip" id="tt3" style="top:80px;left:270px;display:none">
+    <div class="ttip-step">Step 3 of 3</div>
+    <div class="ttip-title">🔍 View Evidence</div>
+    <div class="ttip-desc">Click any flagged session card to open the Evidence Viewer. Review captured frames, timestamps, and download evidence for disciplinary proceedings.</div>
+    <div class="ttip-footer"><div class="ttip-dots"><div class="ttip-dot"></div><div class="ttip-dot"></div><div class="ttip-dot active"></div></div><button class="btn btn-primary btn-xs" onclick="cob()">Got it ✓</button></div>
+  </div>
+</div>
+
+<!-- ══════ MODAL: EVIDENCE ══════ -->
+<div class="mo" id="m-evidence">
+  <div class="modal">
+    <div class="mh">
+      <div><div style="font-size:16px;font-weight:700">Evidence Viewer — Chinni Krishna</div><div style="font-size:12px;color:var(--text-light);margin-top:2px">ID: 21CSE251 · Midterm CS101 · 2 Flags Detected</div></div>
+      <button class="xbtn" onclick="cm('m-evidence')">✕</button>
+    </div>
+    <div class="mb">
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px">
+        <div class="evf"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#ccc" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><div class="evfl">09:14:22 — Face OK ✓</div></div>
+        <div class="evf" style="border-color:var(--warning)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#f97316" stroke-width="1.5" stroke-linecap="round"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg><div class="evfl">09:18:05 — Tab Switch ⚠</div></div>
+        <div class="evf" style="border-color:var(--danger)"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#e85a4f" stroke-width="1.5" stroke-linecap="round"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18"/></svg><div class="evfl">09:22:41 — Phone 🚨</div></div>
+      </div>
+      <div style="font-size:13px;font-weight:700;margin-bottom:10px;color:var(--text)">Detection Event Timeline</div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px">
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--primary-bg);border-radius:6px;border-left:3px solid var(--primary)">
+          <span style="font-size:11px;color:var(--text-light);width:64px;flex-shrink:0;font-family:monospace">09:00:00</span>
+          <span class="badge badge-primary">Session Start</span>
+          <span style="font-size:13px;color:var(--text)">Exam session initiated · 120 candidates enrolled</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--primary-bg);border-radius:6px;border-left:3px solid var(--primary)">
+          <span style="font-size:11px;color:var(--text-light);width:64px;flex-shrink:0;font-family:monospace">09:14:22</span>
+          <span class="badge badge-success">Face ✓</span>
+          <span style="font-size:13px;color:var(--text)">Candidate face verified · AI confidence 98%</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--warning-bg);border-radius:6px;border-left:3px solid var(--warning)">
+          <span style="font-size:11px;color:var(--text-light);width:64px;flex-shrink:0;font-family:monospace">09:18:05</span>
+          <span class="badge badge-warning">Tab Switch</span>
+          <span style="font-size:13px;color:var(--text)">Switched to external tab for 12 seconds · URL masked</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--danger-bg);border-radius:6px;border-left:3px solid var(--danger)">
+          <span style="font-size:11px;color:var(--text-light);width:64px;flex-shrink:0;font-family:monospace">09:22:41</span>
+          <span class="badge badge-danger">Phone 🚨</span>
+          <span style="font-size:13px;color:var(--text)">Mobile device detected in frame · AI confidence 94% · <strong>Flag raised</strong></span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px;padding:10px 14px;background:#F9FAFB;border-radius:6px;border-left:3px solid var(--border)">
+          <span style="font-size:11px;color:var(--text-light);width:64px;flex-shrink:0;font-family:monospace">09:48:00</span>
+          <span class="badge badge-neutral">Submitted</span>
+          <span style="font-size:13px;color:var(--text)">Exam submitted · Duration: 48 min · Score pending review</span>
+        </div>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-ghost btn-sm" onclick="cm('m-evidence')">Close</button>
+      <button class="btn btn-secondary btn-sm" onclick="showToast('Session marked as reviewed','success')">✓ Mark Reviewed</button>
+      <button class="btn btn-primary btn-sm" onclick="showToast('Evidence package downloaded (3 frames, 1 log)','success')">⬇ Download Evidence</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ MODAL: ADD USER ══════ -->
+<div class="mo" id="m-adduser">
+  <div class="modal modal-sm">
+    <div class="mh"><div style="font-size:16px;font-weight:700">Add New User</div><button class="xbtn" onclick="cm('m-adduser')">✕</button></div>
+    <div class="mb" style="display:flex;flex-direction:column;gap:14px">
+      <div><label class="fl">Full Name</label><input class="input" placeholder="e.g. Dr. Priya Sharma"/></div>
+      <div><label class="fl">Email Address</label><input class="input" type="email" placeholder="user@institution.edu"/></div>
+      <div><label class="fl">Employee ID</label><input class="input" placeholder="e.g. FAC2024018"/></div>
+      <div><label class="fl">Role</label><select class="input"><option>Admin</option><option>Observer</option><option>Analyst</option><option>Report Viewer</option></select></div>
+      <div><label class="fl">Department</label><input class="input" placeholder="e.g. Computer Science"/></div>
+      <div class="tw-wrap" style="padding:10px 0">
+        <div><div class="twl">Enable 2FA</div><div class="tws">Require two-factor authentication on login</div></div>
+        <label class="toggle"><input type="checkbox"/><span class="ts"></span></label>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-ghost btn-sm" onclick="cm('m-adduser')">Cancel</button>
+      <button class="btn btn-primary btn-sm" onclick="cm('m-adduser');showToast('User added & invite email sent','success')">Add User</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ MODAL: DIFF VIEWER ══════ -->
+<div class="mo" id="m-diff">
+  <div class="modal">
+    <div class="mh">
+      <div><div style="font-size:16px;font-weight:700">Diff Viewer — exam.portal.edu</div><div style="font-size:12px;color:var(--text-light);margin-top:2px">Detected: Today 10:42 AM · Prev snapshot: Mar 21, 2025 09:00 AM</div></div>
+      <div style="display:flex;align-items:center;gap:12px">
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:500;cursor:pointer"><input type="checkbox" id="ht" onchange="togHL()" checked style="accent-color:var(--primary)"/> Highlight changes</label>
+        <button class="xbtn" onclick="cm('m-diff')">✕</button>
+      </div>
+    </div>
+    <div class="mb">
+      <div style="display:flex;gap:14px;margin-bottom:16px">
+        <div class="dp">
+          <div class="dph">📸 Snapshot A — Mar 21, 2025</div>
+          <div class="dpb">&lt;html&gt;
+&lt;head&gt;&lt;title&gt;Exam Portal&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;Welcome to Exam Portal&lt;/h1&gt;
+  &lt;p&gt;Registration closes: <span class="dr" id="dh1">March 25, 2025</span>&lt;/p&gt;
+  &lt;p&gt;Exam hall: <span class="dr" id="dh3">Block A, Room 101</span>&lt;/p&gt;
+  &lt;a href="/login"&gt;Student Login&lt;/a&gt;
+  &lt;footer&gt;admin@portal.edu | +91-44-2345-6789&lt;/footer&gt;
+&lt;/body&gt;
+&lt;/html&gt;</div>
+        </div>
+        <div class="dp">
+          <div class="dph">🆕 Snapshot B — Mar 23, 2025</div>
+          <div class="dpb">&lt;html&gt;
+&lt;head&gt;&lt;title&gt;Exam Portal&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;Welcome to Exam Portal&lt;/h1&gt;
+  &lt;p&gt;Registration closes: <span class="da" id="dh2">April 10, 2025</span>&lt;/p&gt;
+  &lt;p&gt;Exam hall: <span class="da" id="dh4">Block C, Room 204</span>&lt;/p&gt;
+  &lt;a href="/login"&gt;Student Login&lt;/a&gt;
+  &lt;footer&gt;admin@portal.edu | +91-44-2345-6789&lt;/footer&gt;
+&lt;/body&gt;
+&lt;/html&gt;</div>
+        </div>
+      </div>
+      <div style="background:var(--bg);border-radius:var(--r);padding:14px">
+        <div style="font-size:13px;font-weight:700;margin-bottom:10px">Changelog Summary</div>
+        <div style="display:flex;flex-direction:column;gap:6px">
+          <div style="font-size:13px;color:var(--text)">• <strong>Line 5:</strong> Registration date changed: <span style="color:var(--danger)">March 25</span> → <span style="color:var(--success)">April 10, 2025</span></div>
+          <div style="font-size:13px;color:var(--text)">• <strong>Line 6:</strong> Exam hall changed: <span style="color:var(--danger)">Block A, Room 101</span> → <span style="color:var(--success)">Block C, Room 204</span></div>
+          <div style="font-size:13px;margin-top:6px">Severity: <span class="badge badge-warning" style="vertical-align:middle">Medium</span> &nbsp; Changes detected: <strong>2</strong></div>
+        </div>
+      </div>
+    </div>
+    <div class="mf">
+      <button class="btn btn-ghost btn-sm" onclick="cm('m-diff')">Close</button>
+      <button class="btn btn-danger btn-sm" onclick="showToast('Alert dispatched to all admins','success');cm('m-diff')">📢 Send Alert</button>
+      <button class="btn btn-secondary btn-sm" onclick="showToast('Snapshot reverted to Mar 21 version','success');cm('m-diff')">↩ Revert Snapshot</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     LOGIN SCREEN
+══════════════════════════════════════ -->
+<div id="s-login" class="screen active" style="background:linear-gradient(135deg,#e8f5f5 0%,#f6f7f9 50%,#fef9ec 100%);align-items:center;justify-content:center;min-height:100vh">
+  <div style="background:#fff;border-radius:16px;border:1px solid var(--border);box-shadow:var(--shl);padding:40px;width:min(420px,94vw)">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:32px;justify-content:center">
+      <div style="width:44px;height:44px;background:linear-gradient(135deg,var(--primary),var(--primary-l));border-radius:12px;display:flex;align-items:center;justify-content:center">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="#fff"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm0 3a7 7 0 1 1 0 14A7 7 0 0 1 12 5zm0 2a5 5 0 1 0 0 10A5 5 0 0 0 12 7zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg>
+      </div>
+      <div>
+        <div style="font-size:20px;font-weight:800;color:var(--text)">AI Monitor</div>
+        <div style="font-size:11px;color:var(--text-light)">Malpractice Detection System</div>
+      </div>
+    </div>
+    <div style="font-size:22px;font-weight:700;text-align:center;margin-bottom:6px">Welcome back</div>
+    <div style="font-size:14px;color:var(--text-mid);text-align:center;margin-bottom:28px">Sign in to access your monitoring dashboard</div>
+    <div style="margin-bottom:14px"><label class="fl" for="username">Username</label><input class="input" id="username" type="text" placeholder="Username" autocomplete="username"/></div>
+    <div style="margin-bottom:6px"><label class="fl" for="password">Password</label><input class="input" id="password" type="password" placeholder="Password" autocomplete="current-password"/></div>
+    <div style="text-align:right;margin-bottom:14px"><a href="#" style="font-size:13px;color:var(--primary);font-weight:500" onclick="showToast('Password reset link sent to your email','primary')">Forgot password?</a></div>
+    <div style="margin-bottom:16px"><label class="fl" for="lr">Role</label><select class="input" id="lr"><option value="admin">Admin</option><option value="observer">Observer</option></select></div>
+    <div id="lerr" style="display:none;background:var(--danger-bg);color:var(--danger);font-size:13px;padding:10px 12px;border-radius:var(--r);margin-bottom:8px;border:1px solid rgba(232,90,79,.2)">⚠ Please enter both username and password.</div>
+    <button class="btn btn-primary" style="width:100%;padding:12px;font-size:15px;margin-bottom:12px" onclick="loginUser()">Login</button>
+    <div style="font-size:12px;color:var(--text-light);text-align:center">Demo: any credentials · Role: Admin or Observer</div>
+    <div style="display:flex;align-items:center;gap:10px;margin:16px 0"><div style="flex:1;height:1px;background:var(--border)"></div><span style="font-size:12px;color:var(--text-light)">System Access</span><div style="flex:1;height:1px;background:var(--border)"></div></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
+      <button class="btn btn-ghost btn-sm" style="justify-content:center" onclick="showView('ds');showNav()">🎨 Design System</button>
+      <button class="btn btn-ghost btn-sm" style="justify-content:center" onclick="showView('ann');showNav()">📋 Annotations</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     APP SHELL (Screens 2–8 + DS + ANN)
+══════════════════════════════════════ -->
+<div id="s-app" class="screen">
+  <!-- Top Nav -->
+  <nav class="topnav">
+    <div class="tnlogo">
+      <div class="tnlm"><svg width="18" height="18" viewBox="0 0 24 24" fill="#fff"><path d="M12 2C6.477 2 2 6.477 2 12s4.477 10 10 10 10-4.477 10-10S17.523 2 12 2zm0 3a7 7 0 1 1 0 14A7 7 0 0 1 12 5zm0 2a5 5 0 1 0 0 10A5 5 0 0 0 12 7zm0 2a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg></div>
+      <div><div class="tnlt">AI Monitor</div><div class="tnls">Detection System</div></div>
+    </div>
+    <div class="tnsearch">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input class="input" placeholder="Search exams, sites, alerts, users…"/>
+    </div>
+    <div class="tnr">
+      <div class="ib" onclick="showToast('5 unread alerts — click Alerts to review','warning')" title="Notifications">
+        <svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        <div class="nbadge">7</div>
+      </div>
+      <div class="ib" onclick="openOnb()" title="Help & Onboarding Tour">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 015.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <div class="ib" onclick="showView('ds')" title="Design System" style="font-size:14px;font-weight:700;color:var(--primary)">DS</div>
+      <div class="ib" onclick="showView('ann')" title="Annotations" style="font-size:11px;font-weight:700;color:var(--warning)">ANN</div>
+      <div class="av" onclick="showToast('Admin User · admin@institution.edu','primary')" title="Admin User">AD</div>
+    </div>
+  </nav>
+
+  <div class="app-body">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sb">
+      <div class="sbtog"><button class="sbtb" onclick="togSB()" title="Collapse sidebar"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button></div>
+      <div class="sbnav">
+        <div class="sbgl">Main</div>
+        <div class="sbi active" id="nav-dashboard" onclick="showView('dashboard')">
+          <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          <span class="sbi-text">Dashboard</span>
+        </div>
+        <div class="sbi" id="nav-exam" onclick="showView('exam')">
+          <svg viewBox="0 0 24 24"><path d="M15 10l4.553-2.069A1 1 0 0121 8.87V15.13a1 1 0 01-1.447.9L15 14"/><rect x="1" y="6" width="15" height="12" rx="2"/></svg>
+          <span class="sbi-text">Exam Monitoring</span>
+        </div>
+        <div class="sbi" id="nav-website" onclick="showView('website')">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10 15.3 15.3 0 01-4-10 15.3 15.3 0 014-10z"/></svg>
+          <span class="sbi-text">Website Monitoring</span>
+        </div>
+        <div class="sbi" id="nav-alerts" onclick="showView('alerts')">
+          <svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+          <span class="sbi-text">Alerts</span><span class="sbib">7</span>
+        </div>
+        <div class="sbgl">Management</div>
+        <div class="sbi" id="nav-reports" onclick="showView('reports')">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span class="sbi-text">Reports</span>
+        </div>
+        <div class="sbi" id="nav-ai" onclick="showView('ai')">
+          <svg viewBox="0 0 24 24"><path d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+          <span class="sbi-text">AI Detection</span>
+        </div>
+        <div class="sbi" id="nav-settings" onclick="showView('settings')">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14"/></svg>
+          <span class="sbi-text">Settings</span>
+        </div>
+        <div class="sbgl">Reference</div>
+        <div class="sbi" id="nav-ds" onclick="showView('ds')">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+          <span class="sbi-text">Design System</span>
+        </div>
+        <div class="sbi" id="nav-ann" onclick="showView('ann')">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/><line x1="9" y1="11" x2="15" y2="11"/></svg>
+          <span class="sbi-text">Annotations</span>
+        </div>
+      </div>
+      <div class="sbfoot">
+        <div class="sbi danger-item" onclick="doLogout()">
+          <svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span class="sbi-text">Logout</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main">
+
+<!-- ══ VIEW: DASHBOARD ══ -->
+<div id="v-dashboard" class="view active">
+  <div class="ptb" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+    <div><div class="pt">Admin Dashboard</div><div class="ps">Monday, March 23, 2025 · Last updated 2 min ago</div></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" onclick="showView('exam');showToast('Exam monitoring session started','success')">▶ Start Monitoring</button>
+      <button class="btn btn-secondary btn-sm" onclick="showView('website');showToast('Website scan queued','primary')">🔍 Scan Website</button>
+      <button class="btn btn-accent btn-sm" onclick="showView('reports')">📄 Generate Report</button>
+      <button onclick="sendAlert('Multiple Faces Detected')">Trigger Alert</button>
+    </div>
+  </div>
+  <div class="kpi-row">
+    <div class="kpi-card">
+      <div class="kpi-top"><div class="kpi-icon teal"><svg viewBox="0 0 24 24"><path d="M15 10l4.553-2.069A1 1 0 0121 8.87V15.13a1 1 0 01-1.447.9L15 14"/><rect x="1" y="6" width="15" height="12" rx="2"/></svg></div><span class="kpi-delta up">↑ 3 today</span></div>
+      <div class="kpi-num">12</div><div class="kpi-label">Active Exams</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-top"><div class="kpi-icon red"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div><span class="kpi-delta down">↑ 5 new</span></div>
+      <div class="kpi-num">34</div><div class="kpi-label">Flagged Sessions</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-top"><div class="kpi-icon green"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10 15.3 15.3 0 01-4 10"/></svg></div><span class="kpi-delta up">↑ 2 added</span></div>
+      <div class="kpi-num">48</div><div class="kpi-label">Websites Monitored</div>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 320px;gap:20px" class="dash-grid">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔴 Live Alerts Feed</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--danger)"><span style="width:6px;height:6px;background:var(--danger);border-radius:50%;display:inline-block;animation:blink 1.2s infinite"></span>LIVE</div>
+            <button class="btn btn-ghost btn-xs" onclick="showView('alerts')">View All</button>
+          </div>
+        </div>
+        <div class="card-body" style="padding-top:8px">
+          <div class="afi"><div class="afd danger"></div><div class="afb"><div class="aft">Phone detected — Chinni Krishna (21CSE251)</div><div class="afm">Midterm CS101 · Seat A-14 · <span class="badge badge-danger" style="font-size:10px">High</span> · AI 94%</div></div><div class="afti">2m ago</div></div>
+          <div class="afi"><div class="afd warning"></div><div class="afb"><div class="aft">Tab switch — Ravi Kumar (21CSE087)</div><div class="afm">Advanced DBMS · Seat B-08 · <span class="badge badge-warning" style="font-size:10px">Medium</span> · 12s duration</div></div><div class="afti">7m ago</div></div>
+          <div class="afi"><div class="afd danger"></div><div class="afb"><div class="aft">Website change — exam.portal.edu (2 fields)</div><div class="afm">Date & Hall modified · <span class="badge badge-warning" style="font-size:10px">Medium</span> · Unauthorized edit</div></div><div class="afti">18m ago</div></div>
+          <div class="afi"><div class="afd warning"></div><div class="afb"><div class="aft">Multiple faces — Amit Patel (21CSE044)</div><div class="afm">Networks Lab · Seat C-22 · <span class="badge badge-danger" style="font-size:10px">High</span> · 2 faces detected</div></div><div class="afti">31m ago</div></div>
+          <div class="afi"><div class="afd success"></div><div class="afb"><div class="aft">Alert resolved — results.portal.gov</div><div class="afm">Website Monitoring · <span class="badge badge-success" style="font-size:10px">Resolved</span> · False positive confirmed</div></div><div class="afti">42m ago</div></div>
+          <div class="afi"><div class="afd primary"></div><div class="afb"><div class="aft">Session started — Algorithms Final (88 students)</div><div class="afm">Exam Monitoring · Lab Block D · <span class="badge badge-primary" style="font-size:10px">Info</span></div></div><div class="afti">1h ago</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Severity Legend & Icon Reference</div></div>
+        <div class="card-body">
+          <div class="legend" style="margin-bottom:12px">
+            <div class="li"><div class="ld" style="background:var(--danger)"></div>High — Immediate action</div>
+            <div class="li"><div class="ld" style="background:var(--warning)"></div>Medium — Review 1h</div>
+            <div class="li"><div class="ld" style="background:var(--accent)"></div>Low — Monitor</div>
+            <div class="li"><div class="ld" style="background:var(--success)"></div>Resolved</div>
+            <div class="li"><div class="ld" style="background:var(--primary)"></div>Info</div>
+          </div>
+          <div class="divider"></div>
+          <div style="display:flex;gap:20px;flex-wrap:wrap;font-size:13px;color:var(--text-mid)">
+            <span>👤 Face Detection</span><span>📱 Phone</span><span>🖥️ Tab Switch</span><span>🌐 Website Change</span><span>👥 Multi-face</span><span>✅ Clean</span>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Alerts</div></div>
+        <div class="card-body">
+          <table border="1" id="alertTable">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Time</th>
+              </tr>
+            </thead>
+            <tbody>
+            </tbody>
+          </table>
+          <button onclick="loadAlerts()">Load Alerts</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card">
+        <div class="card-header"><div class="card-title">Recent Flagged Session</div><span class="badge badge-danger">2 Flags</span></div>
+        <div class="card-body">
+          <div class="sthumb" style="margin-bottom:14px">
+            <div class="sthumb-ic"><svg viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
+            <div class="sthumb-ov"><span style="color:#fff;font-size:12px;font-weight:600">Midterm CS101</span><span class="badge badge-danger">High Risk</span></div>
+          </div>
+          <div style="font-size:14px;font-weight:700;margin-bottom:2px">Chinni Krishna</div>
+          <div style="font-size:12px;color:var(--text-light);margin-bottom:2px">ID: 21CSE251 · Seat A-14</div>
+          <div style="font-size:12px;color:var(--text-light);margin-bottom:10px">Flagged: 09:22 AM · Duration: 48 min</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px"><span class="badge badge-warning">Tab Switch</span><span class="badge badge-danger">Phone</span></div>
+          <div style="display:flex;gap:8px"><button class="btn btn-primary btn-sm" style="flex:1" onclick="om('m-evidence')">🔍 View Evidence</button><button class="btn btn-ghost btn-sm" onclick="showToast('Marked as reviewed','success')">✓</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">System Health</div><span class="badge badge-success" style="font-size:11px">All Systems</span></div>
+        <div class="card-body" style="padding-top:8px">
+          <div class="tw-wrap" style="padding:10px 0"><div><div style="font-size:13px;font-weight:600">Exam Monitoring Engine</div><div style="font-size:11px;color:var(--success)">● Operational · 12 active streams</div></div><span class="badge badge-success">99.9%</span></div>
+          <div class="tw-wrap" style="padding:10px 0"><div><div style="font-size:13px;font-weight:600">Website Scanner</div><div style="font-size:11px;color:var(--success)">● Operational · 48 sites tracked</div></div><span class="badge badge-success">100%</span></div>
+          <div class="tw-wrap" style="padding:10px 0"><div><div style="font-size:13px;font-weight:600">Alert Delivery (Email)</div><div style="font-size:11px;color:var(--warning)">● Delayed · SMTP queue 3 min</div></div><span class="badge badge-warning">92%</span></div>
+          <div class="tw-wrap" style="padding:10px 0;border-bottom:none"><div><div style="font-size:13px;font-weight:600">AI Detection Models</div><div style="font-size:11px;color:var(--success)">● v3.2 · Face, Object, Behavior</div></div><span class="badge badge-success">Active</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ VIEW: EXAM MONITORING ══ -->
+<div id="v-exam" class="view">
+  <div class="ptb" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+    <div><div class="pt">Exam Monitoring</div><div class="ps">Live surveillance · AI-powered malpractice detection</div></div>
+    <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+      <select class="input" style="width:260px;font-size:13px">
+        <option>Midterm CS101 — 120 students</option>
+        <option>Advanced DBMS Final — 88 students</option>
+        <option>Networks Lab Practical — 45 students</option>
+        <option>Algorithms & Complexity — 110 students</option>
+      </select>
+      <button class="btn btn-danger btn-sm" onclick="showToast('Exam session stopped. Evidence archived.','warning')">⏹ Stop Session</button>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:320px 1fr;gap:20px" class="exam-grid">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Candidates (120)</div>
+        <div style="position:relative">
+          <svg style="position:absolute;left:8px;top:50%;transform:translateY(-50%);width:13px;height:13px;stroke:var(--text-light);fill:none;stroke-width:2;stroke-linecap:round" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input class="input" style="padding:6px 8px 6px 26px;font-size:12px;width:120px" placeholder="Search…"/>
+        </div>
+      </div>
+      <div class="card-body" style="padding:10px 16px;max-height:480px;overflow-y:auto">
+        <div class="cr" onclick="om('m-evidence')"><div class="cav" style="background:linear-gradient(135deg,var(--danger),#f87171)">CK</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">Chinni Krishna</div><div style="font-size:11px;color:var(--text-light)">21CSE251 · Seat A-14</div></div><span class="badge badge-danger">2 Flags</span></div>
+        <div class="cr" onclick="om('m-evidence')"><div class="cav" style="background:linear-gradient(135deg,var(--warning),#fb923c)">RK</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">Ravi Kumar</div><div style="font-size:11px;color:var(--text-light)">21CSE087 · Seat B-08</div></div><span class="badge badge-warning">1 Flag</span></div>
+        <div class="cr" onclick="om('m-evidence')"><div class="cav" style="background:linear-gradient(135deg,var(--danger),#f87171)">AP</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">Amit Patel</div><div style="font-size:11px;color:var(--text-light)">21CSE044 · Seat C-22</div></div><span class="badge badge-danger">3 Flags</span></div>
+        <div class="cr"><div class="cav" style="background:linear-gradient(135deg,var(--success),#4ade80)">PS</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">Priya Sharma</div><div style="font-size:11px;color:var(--text-light)">21CSE102 · Seat A-01</div></div><span class="badge badge-success">Clean</span></div>
+        <div class="cr"><div class="cav" style="background:linear-gradient(135deg,var(--primary),var(--primary-l))">AM</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">Arjun Mehta</div><div style="font-size:11px;color:var(--text-light)">21CSE033 · Seat D-11</div></div><span class="badge badge-success">Clean</span></div>
+        <div class="cr"><div class="cav" style="background:linear-gradient(135deg,#7c3aed,#a78bfa)">SN</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">Sneha Nair</div><div style="font-size:11px;color:var(--text-light)">21CSE198 · Seat B-17</div></div><span class="badge badge-neutral">Monitoring</span></div>
+        <div class="cr"><div class="cav" style="background:linear-gradient(135deg,#0891b2,#22d3ee)">DR</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">Divya Rao</div><div style="font-size:11px;color:var(--text-light)">21CSE167 · Seat A-23</div></div><span class="badge badge-warning">1 Flag</span></div>
+        <div class="cr"><div class="cav" style="background:linear-gradient(135deg,#be185d,#f472b6)">KJ</div><div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">Kiran Joshi</div><div style="font-size:11px;color:var(--text-light)">21CSE221 · Seat C-05</div></div><span class="badge badge-success">Clean</span></div>
+        <div style="text-align:center;padding:12px 0;color:var(--text-light);font-size:12px">112 more candidates · 108 clean · 4 flagged</div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Live Feed — Chinni Krishna (21CSE251)</div>
+          <div style="display:flex;gap:8px;align-items:center">
+            <div class="live-pill"><span></span>LIVE</div>
+            <span class="badge badge-danger">High Risk</span>
+            <span class="badge badge-neutral">👤 1 Face</span>
+            <span class="badge badge-neutral">📍 Seat A-14</span>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="evid">
+            <div class="evid-ic"><svg viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.5" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div>
+            <div style="position:absolute;top:12px;left:12px;background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:4px 10px;border-radius:4px;font-family:monospace">REC ● 00:48:22</div>
+            <div style="position:absolute;top:12px;right:12px;display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+              <div style="background:rgba(232,90,79,.9);color:#fff;font-size:11px;padding:4px 10px;border-radius:4px;font-weight:700">⚠ Phone Detected</div>
+              <div style="background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:4px 10px;border-radius:4px">AI Confidence: 94%</div>
+            </div>
+            <div style="position:absolute;bottom:12px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:center">
+              <span style="background:rgba(0,0,0,.6);color:#fff;font-size:11px;padding:4px 10px;border-radius:4px">Midterm CS101 · Hall A</span>
+              <button class="btn btn-primary btn-xs" onclick="om('m-evidence')">View Evidence</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Session Detection Timeline — Chinni Krishna</div><span class="badge badge-neutral">09:00 – 09:48</span></div>
+        <div class="card-body">
+          <div class="timeline">
+            <div class="te"><div class="td primary"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="tl">09:00<br>Start</div></div>
+            <div class="te"><div class="td success"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="tl">09:14<br>Face ✓</div></div>
+            <div class="te"><div class="td warning"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/></svg></div><div class="tl">09:18<br>Tab ⚠</div></div>
+            <div class="te"><div class="td danger"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div><div class="tl">09:22<br>Phone 🚨</div></div>
+            <div class="te"><div class="td success"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg></div><div class="tl">09:30<br>Face ✓</div></div>
+            <div class="te"><div class="td primary"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div><div class="tl">09:48<br>Submit</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ VIEW: WEBSITE MONITORING ══ -->
+<div id="v-website" class="view">
+  <div class="ptb"><div class="pt">Website Monitoring</div><div class="ps">Track unauthorized changes across all monitored domains</div></div>
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-header"><div class="card-title">Add Website to Monitor</div></div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:1fr 180px 180px auto;gap:12px;align-items:end">
+        <div><label class="fl">Website URL</label><input class="input" placeholder="https://exam.portal.edu" type="url"/></div>
+        <div><label class="fl">Scan Frequency</label><select class="input" style="font-size:13px"><option>Every 10 minutes</option><option>Every 30 minutes</option><option>Hourly</option><option>Daily</option></select></div>
+        <div><label class="fl">Alert on Change</label><select class="input" style="font-size:13px"><option>Any Change</option><option>Content Only</option><option>Structure Only</option><option>Images Only</option></select></div>
+        <button class="btn btn-primary" onclick="showToast('Site added to monitoring queue','success')">+ Add Site</button>
+      </div>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:12px">
+    <div class="sc"><div class="ssd danger"></div><div class="si"><div class="sn">exam.portal.edu</div><div class="sm">Last scan: Today 10:42 AM · Every 10 min · <strong style="color:var(--danger)">2 changes detected</strong></div></div><span class="badge badge-danger">Modified</span><div style="display:flex;gap:8px"><button class="btn btn-secondary btn-sm" onclick="om('m-diff')">🔍 View Diff</button><button class="btn btn-danger btn-sm" onclick="showToast('Alert dispatched to admins','success')">📢 Alert</button></div></div>
+    <div class="sc"><div class="ssd success"></div><div class="si"><div class="sn">results.portal.gov</div><div class="sm">Last scan: Today 11:00 AM · Every 30 min · <strong style="color:var(--success)">No change</strong></div></div><span class="badge badge-success">No Change</span><div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm" onclick="om('m-diff')">🔍 View Diff</button><button class="btn btn-ghost btn-sm" onclick="showToast('Manual scan initiated','primary')">🔄 Rescan</button></div></div>
+    <div class="sc"><div class="ssd warning"></div><div class="si"><div class="sn">admissions.university.ac.in</div><div class="sm">Last scan: Today 09:30 AM · Hourly · <strong style="color:var(--warning)">1 minor change</strong></div></div><span class="badge badge-warning">Minor Change</span><div style="display:flex;gap:8px"><button class="btn btn-secondary btn-sm" onclick="om('m-diff')">🔍 View Diff</button><button class="btn btn-ghost btn-sm" onclick="showToast('Manual scan initiated','primary')">🔄 Rescan</button></div></div>
+    <div class="sc"><div class="ssd success"></div><div class="si"><div class="sn">fees.college.edu.in</div><div class="sm">Last scan: Today 08:00 AM · Every 30 min · <strong style="color:var(--success)">No change</strong></div></div><span class="badge badge-success">No Change</span><div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm" onclick="om('m-diff')">🔍 View Diff</button><button class="btn btn-ghost btn-sm" onclick="showToast('Manual scan initiated','primary')">🔄 Rescan</button></div></div>
+    <div class="sc"><div class="ssd danger"></div><div class="si"><div class="sn">hallticket.cbse.gov.in</div><div class="sm">Last scan: Today 07:15 AM · Every 10 min · <strong style="color:var(--danger)">Error — site unreachable</strong></div></div><span class="badge badge-danger">Error</span><div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm" onclick="showToast('Retry scan initiated','primary')">🔁 Retry</button><button class="btn btn-danger btn-sm" onclick="showToast('Escalation alert sent','success')">🚨 Escalate</button></div></div>
+  </div>
+</div>
+
+<!-- ══ VIEW: ALERTS CENTRE ══ -->
+<div id="v-alerts" class="view">
+  <div class="ptb" style="display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:12px">
+    <div><div class="pt">Alerts Centre</div><div class="ps">7 active alerts · 2 critical · Filter and bulk-manage</div></div>
+  </div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px">
+    <select class="input" style="width:150px;font-size:13px"><option>All Severities</option><option>High</option><option>Medium</option><option>Low</option></select>
+    <select class="input" style="width:150px;font-size:13px"><option>All Types</option><option>Exam</option><option>Website</option><option>System</option></select>
+    <input class="input" type="date" style="width:160px;font-size:13px"/>
+    <input class="input" type="date" style="width:160px;font-size:13px"/>
+    <button class="btn btn-primary btn-sm">Apply Filters</button>
+    <button class="btn btn-ghost btn-sm">Clear</button>
+  </div>
+  <div id="btb" style="display:none;flex;align-items:center;gap:10px;padding:10px 14px;background:var(--primary-bg);border-radius:var(--r);border:1px solid rgba(43,122,120,.2);margin-bottom:12px;font-size:13px;font-weight:600;color:var(--primary);flex-wrap:wrap">
+    <span id="bct">0</span> selected &nbsp;·
+    <button class="btn btn-secondary btn-xs" onclick="showToast('Marked as reviewed','success')">✓ Mark Reviewed</button>
+    <button class="btn btn-ghost btn-xs" onclick="showToast('CSV export ready','success')">⬇ Export CSV</button>
+    <button class="btn btn-ghost btn-xs" onclick="showView('reports')">📄 Generate Report</button>
+    <button class="btn btn-ghost btn-xs" onclick="showToast('Assigned to Admin User','success')">👤 Assign</button>
+  </div>
+  <div class="tw">
+    <table>
+      <thead><tr><th><input type="checkbox" class="tc" onchange="togBulk(this)"/></th><th>Time</th><th>Source</th><th>Description</th><th>Severity</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        <tr><td><input type="checkbox" class="tc" onchange="updBulk()"/></td><td style="font-size:12px;color:var(--text-light);white-space:nowrap">Today 09:22</td><td><span class="badge badge-neutral">Exam</span></td><td style="font-size:13px;max-width:300px">Phone detected — Chinni Krishna (21CSE251) · Midterm CS101 · Seat A-14</td><td><span class="badge badge-danger">High</span></td><td><span class="badge badge-warning">Open</span></td><td><div style="display:flex;gap:5px"><button class="btn btn-primary btn-xs" onclick="om('m-evidence')">View</button><button class="btn btn-ghost btn-xs" onclick="showToast('Assigned to Admin','success')">Assign</button><button class="btn btn-ghost btn-xs" onclick="showToast('Alert resolved','success')">Resolve</button></div></td></tr>
+        <tr><td><input type="checkbox" class="tc" onchange="updBulk()"/></td><td style="font-size:12px;color:var(--text-light);white-space:nowrap">Today 09:22</td><td><span class="badge badge-neutral">Exam</span></td><td style="font-size:13px;max-width:300px">Multiple faces — Amit Patel (21CSE044) · Networks Lab · Seat C-22</td><td><span class="badge badge-danger">High</span></td><td><span class="badge badge-warning">Open</span></td><td><div style="display:flex;gap:5px"><button class="btn btn-primary btn-xs" onclick="om('m-evidence')">View</button><button class="btn btn-ghost btn-xs" onclick="showToast('Assigned to Admin','success')">Assign</button><button class="btn btn-ghost btn-xs" onclick="showToast('Alert resolved','success')">Resolve</button></div></td></tr>
+        <tr><td><input type="checkbox" class="tc" onchange="updBulk()"/></td><td style="font-size:12px;color:var(--text-light);white-space:nowrap">Today 09:18</td><td><span class="badge badge-neutral">Exam</span></td><td style="font-size:13px;max-width:300px">Tab switch (12s) — Ravi Kumar (21CSE087) · Advanced DBMS · Seat B-08</td><td><span class="badge badge-warning">Medium</span></td><td><span class="badge badge-warning">Open</span></td><td><div style="display:flex;gap:5px"><button class="btn btn-primary btn-xs" onclick="om('m-evidence')">View</button><button class="btn btn-ghost btn-xs" onclick="showToast('Assigned','success')">Assign</button><button class="btn btn-ghost btn-xs" onclick="showToast('Alert resolved','success')">Resolve</button></div></td></tr>
+        <tr><td><input type="checkbox" class="tc" onchange="updBulk()"/></td><td style="font-size:12px;color:var(--text-light);white-space:nowrap">Today 10:42</td><td><span class="badge badge-primary">Website</span></td><td style="font-size:13px;max-width:300px">2 content changes — exam.portal.edu (date & hall modified)</td><td><span class="badge badge-warning">Medium</span></td><td><span class="badge badge-warning">Open</span></td><td><div style="display:flex;gap:5px"><button class="btn btn-primary btn-xs" onclick="om('m-diff')">View Diff</button><button class="btn btn-ghost btn-xs" onclick="showToast('Alert resolved','success')">Resolve</button></div></td></tr>
+        <tr><td><input type="checkbox" class="tc" onchange="updBulk()"/></td><td style="font-size:12px;color:var(--text-light);white-space:nowrap">Today 08:15</td><td><span class="badge badge-primary">Website</span></td><td style="font-size:13px;max-width:300px">Minor change — admissions.university.ac.in (nav link updated)</td><td><span class="badge badge-accent">Low</span></td><td><span class="badge badge-neutral">In Review</span></td><td><div style="display:flex;gap:5px"><button class="btn btn-primary btn-xs" onclick="om('m-diff')">View Diff</button><button class="btn btn-ghost btn-xs" onclick="showToast('Resolved','success')">Resolve</button></div></td></tr>
+        <tr><td><input type="checkbox" class="tc" onchange="updBulk()"/></td><td style="font-size:12px;color:var(--text-light);white-space:nowrap">Today 07:15</td><td><span class="badge badge-neutral" style="background:#fff3cd">System</span></td><td style="font-size:13px;max-width:300px">Site unreachable — hallticket.cbse.gov.in · Timeout after 30s</td><td><span class="badge badge-danger">High</span></td><td><span class="badge badge-warning">Open</span></td><td><div style="display:flex;gap:5px"><button class="btn btn-ghost btn-xs" onclick="showToast('Retry initiated','primary')">Retry</button><button class="btn btn-ghost btn-xs" onclick="showToast('Escalated','success')">Escalate</button></div></td></tr>
+        <tr><td><input type="checkbox" class="tc" onchange="updBulk()"/></td><td style="font-size:12px;color:var(--text-light);white-space:nowrap">Yesterday 23:10</td><td><span class="badge badge-neutral">Exam</span></td><td style="font-size:13px;max-width:300px">Tab switch — Divya Rao (21CSE167) · Midterm CS101 · Seat A-23</td><td><span class="badge badge-warning">Medium</span></td><td><span class="badge badge-success">Resolved</span></td><td><div style="display:flex;gap:5px"><button class="btn btn-ghost btn-xs" onclick="om('m-evidence')">View</button></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ VIEW: REPORTS ══ -->
+<div id="v-reports" class="view">
+  <div class="ptb"><div class="pt">Reports</div><div class="ps">Generate, preview, and export system reports</div></div>
+  <div class="stab-nav" style="margin-bottom:20px">
+    <div class="stab active" onclick="showReportTab('generate')">📄 Generate Report</div>
+    <div class="stab" onclick="showReportTab('list')">📋 View Reports</div>
+  </div>
+  <div id="report-generate">
+  <div class="card" style="margin-bottom:20px">
+    <div class="card-header"><div class="card-title">Generate New Report</div></div>
+    <div class="card-body">
+      <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px">
+        <div><label class="fl">Module</label><select class="input" style="font-size:13px"><option>Exam Monitoring</option><option>Website Monitoring</option><option>All Modules</option></select></div>
+        <div><label class="fl">From Date</label><input class="input" type="date" style="font-size:13px" value="2025-03-01"/></div>
+        <div><label class="fl">To Date</label><input class="input" type="date" style="font-size:13px" value="2025-03-23"/></div>
+        <div><label class="fl">Format</label><select class="input" style="font-size:13px"><option>PDF</option><option>CSV</option><option>Excel</option></select></div>
+      </div>
+      <button class="btn btn-primary" id="grbtn" onclick="genReport()">📄 Generate Report</button>
+      <div id="grprog" style="display:none;margin-top:14px">
+        <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--text-mid);margin-bottom:4px"><span>Generating report…</span><span><span id="grpct">0</span>%</span></div>
+        <div class="pb-wrap"><div class="pb-fill" id="grbar" style="width:0%"></div></div>
+        <div id="grstep" style="font-size:12px;color:var(--text-light);margin-top:4px">Collecting exam session data…</div>
+      </div>
+    </div>
+  </div>
+  <div id="grpreview" style="display:none">
+    <div class="card">
+      <div class="card-header">
+        <div><div class="card-title">📋 Report Preview — Exam Monitoring · Mar 1–23, 2025</div><div style="font-size:12px;color:var(--text-light);margin-top:2px">Generated: Mar 23, 2025 · 23 pages · Confidential</div></div>
+        <div style="display:flex;gap:8px"><button class="btn btn-ghost btn-sm">🖨 Print</button><button class="btn btn-primary btn-sm" onclick="showToast('PDF downloaded (2.4 MB)','success')">⬇ Download PDF</button></div>
+      </div>
+      <div class="card-body">
+        <div class="kpi-row" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+          <div class="kpi-card"><div class="kpi-num" style="font-size:24px">1,204</div><div class="kpi-label">Total Sessions</div></div>
+          <div class="kpi-card"><div class="kpi-num" style="font-size:24px;color:var(--danger)">87</div><div class="kpi-label">Flagged Sessions</div></div>
+          <div class="kpi-card"><div class="kpi-num" style="font-size:24px;color:var(--success)">94%</div><div class="kpi-label">Clean Rate</div></div>
+          <div class="kpi-card"><div class="kpi-num" style="font-size:24px;color:var(--warning)">12</div><div class="kpi-label">Websites Monitored</div></div>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px">
+          <div class="card" style="border:1px solid var(--border)">
+            <div class="card-header"><div class="card-title" style="font-size:13px">Weekly Violations — Bar Chart</div></div>
+            <div class="card-body" style="padding-top:0">
+              <div class="chart-bars">
+                <div class="cb" style="height:45%;background:linear-gradient(180deg,var(--primary-l),var(--primary))"></div>
+                <div class="cb" style="height:65%;background:linear-gradient(180deg,#f97316,#e67e22)"></div>
+                <div class="cb" style="height:38%;background:linear-gradient(180deg,var(--primary-l),var(--primary))"></div>
+                <div class="cb" style="height:88%;background:linear-gradient(180deg,var(--danger),#c0392b)"></div>
+                <div class="cb" style="height:52%;background:linear-gradient(180deg,#f97316,#e67e22)"></div>
+                <div class="cb" style="height:72%;background:linear-gradient(180deg,var(--danger),#c0392b)"></div>
+                <div class="cb" style="height:40%;background:linear-gradient(180deg,var(--primary-l),var(--primary))"></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:var(--text-light);padding:4px 4px 0;margin-top:4px">
+                <span>W1 Mar</span><span>W2</span><span>W3</span><span>W4</span><span>W5</span><span>W6</span><span>W7</span>
+              </div>
+            </div>
+          </div>
+          <div class="card" style="border:1px solid var(--border)">
+            <div class="card-header"><div class="card-title" style="font-size:13px">Detection Trend — Line Chart</div></div>
+            <div class="card-body" style="padding-top:0">
+              <div style="background:var(--bg);border-radius:var(--r);padding:12px;height:160px;display:flex;align-items:center;justify-content:center">
+                <svg viewBox="0 0 220 100" width="100%" height="100%">
+                  <defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#2B7A78" stop-opacity=".15"/><stop offset="100%" stop-color="#2B7A78" stop-opacity="0"/></linearGradient></defs>
+                  <polyline fill="url(#lg1)" stroke="none" points="10,85 35,65 55,72 80,40 105,55 130,28 155,42 185,18 210,32 210,100 10,100"/>
+                  <polyline fill="none" stroke="#2B7A78" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="10,85 35,65 55,72 80,40 105,55 130,28 155,42 185,18 210,32"/>
+                  <circle cx="185" cy="18" r="4" fill="var(--danger)" stroke="#fff" stroke-width="2"/>
+                  <circle cx="130" cy="28" r="3" fill="var(--warning)" stroke="#fff" stroke-width="1.5"/>
+                </svg>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div style="font-size:14px;font-weight:700;margin-bottom:12px">Top 10 Flagged Sessions</div>
+        <div class="tw">
+          <table>
+            <thead><tr><th>#</th><th>Candidate</th><th>Exam</th><th>Date</th><th>Flags</th><th>Types</th><th>Severity</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>Amit Patel (21CSE044)</td><td>Networks Lab</td><td>Mar 23</td><td>3</td><td>Face, Phone, Tab</td><td><span class="badge badge-danger">High</span></td></tr>
+              <tr><td>2</td><td>Chinni Krishna (21CSE251)</td><td>Midterm CS101</td><td>Mar 23</td><td>2</td><td>Tab, Phone</td><td><span class="badge badge-danger">High</span></td></tr>
+              <tr><td>3</td><td>Kiran Joshi (21CSE221)</td><td>Advanced DBMS</td><td>Mar 20</td><td>2</td><td>Multi-face, Tab</td><td><span class="badge badge-danger">High</span></td></tr>
+              <tr><td>4</td><td>Ravi Kumar (21CSE087)</td><td>Advanced DBMS</td><td>Mar 23</td><td>1</td><td>Tab Switch</td><td><span class="badge badge-warning">Medium</span></td></tr>
+              <tr><td>5</td><td>Divya Rao (21CSE167)</td><td>Midterm CS101</td><td>Mar 22</td><td>1</td><td>Tab Switch</td><td><span class="badge badge-warning">Medium</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+  </div>
+  <div id="report-list" style="display:none">
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">📋 Generated Reports</div>
+      <button onclick="loadReports()" class="btn btn-ghost btn-sm">🔄 Refresh</button>
+    </div>
+    <div class="card-body">
+      <table border="1" id="reportsTable" style="width:100%;border-collapse:collapse;">
+        <thead>
+          <tr style="background:#f5f5f5;">
+            <th style="padding:8px;text-align:left;">ID</th>
+            <th style="padding:8px;text-align:left;">Title</th>
+            <th style="padding:8px;text-align:left;">Generated At</th>
+            <th style="padding:8px;text-align:left;">Total Alerts</th>
+            <th style="padding:8px;text-align:left;">High Priority</th>
+            <th style="padding:8px;text-align:left;">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+        </tbody>
+      </table>
+      <div id="noReports" style="text-align:center;padding:20px;color:#666;display:none;">
+        No reports generated yet. Click "Generate Report" to create your first report.
+      </div>
+    </div>
+  </div>
+  </div>
+</div>
+
+<!-- ══ VIEW: AI DETECTION ══ -->
+<div id="v-ai" class="view">
+  <div class="ptb">
+    <div><div class="pt">AI Detection System</div><div class="ps">Real-time computer vision for exam monitoring</div></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <button class="btn btn-primary btn-sm" id="startDetectionBtn" onclick="startDetection()">▶ Start Detection</button>
+      <button class="btn btn-danger btn-sm" id="stopDetectionBtn" onclick="stopDetection()" disabled>⏹ Stop Detection</button>
+      <button class="btn btn-ghost btn-sm" onclick="checkDetectionStatus()">📊 Status</button>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 320px;gap:20px">
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <!-- Camera Feed -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">📹 Live Camera Feed</div>
+          <div id="detectionStatus" class="badge badge-neutral">Inactive</div>
+        </div>
+        <div class="card-body">
+          <div style="position:relative;background:#000;border-radius:8px;overflow:hidden">
+            <video id="cameraFeed" style="width:100%;height:400px;object-fit:cover;display:none" autoplay muted></video>
+            <canvas id="detectionCanvas" style="position:absolute;top:0;left:0;width:100%;height:400px;display:none"></canvas>
+            <div id="cameraPlaceholder" style="width:100%;height:400px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#666;text-align:center;padding:20px">
+              <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3"/><path d="M12 1v6M12 17v6M4.93 4.93l4.24 4.24M14.83 14.83l4.24 4.24M1 12h6M17 12h6M4.93 19.07l4.24-4.24M14.83 9.17l4.24-4.24"/></svg>
+              <div style="margin-top:16px;font-size:16px;font-weight:600">Camera Not Active</div>
+              <div style="margin-top:8px">Click "Start Detection" to begin AI monitoring</div>
+            </div>
+          </div>
+          <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn btn-sm" onclick="captureFrame()">📸 Capture Frame</button>
+            <button class="btn btn-sm" onclick="toggleDetectionOverlay()">👁 Toggle Overlay</button>
+            <button class="btn btn-sm" onclick="runAccuracyTest()">🎯 Accuracy Test</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detection Results -->
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">🔍 Detection Results</div>
+          <div id="detectionCount" class="badge badge-primary">0 detections</div>
+        </div>
+        <div class="card-body">
+          <div id="detectionResults" style="max-height:250px;overflow-y:auto">
+            <div style="text-align:center;color:#666;padding:20px">
+              No detections yet. Start detection to begin AI monitoring.
+            </div>
+          </div>
+          <div style="margin-top:12px;padding:8px;background:#f8fafc;border-radius:4px;font-size:12px;color:#666">
+            <strong>Detection Types:</strong> 
+            <span style="color:#16a34a">Face/Eye detection</span> | 
+            <span style="color:#dc2626">Multiple faces</span> | 
+            <span style="color:#d97706">Phone/Tab switching</span> | 
+            <span style="color:#7c3aed">Lighting issues</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <!-- Detection Stats -->
+      <div class="card">
+        <div class="card-header"><div class="card-title">📊 Session Statistics</div></div>
+        <div class="card-body" style="padding-top:8px">
+          <div class="tw-wrap" style="padding:10px 0"><div><div style="font-size:13px;font-weight:600">Faces Detected</div><div style="font-size:11px;color:#666">Single face validation</div></div><span id="facesCount" class="badge badge-success">0</span></div>
+          <div class="tw-wrap" style="padding:10px 0"><div><div style="font-size:13px;font-weight:600">Multiple Faces</div><div style="font-size:11px;color:#666">Malpractice detection</div></div><span id="multiFacesCount" class="badge badge-danger">0</span></div>
+          <div class="tw-wrap" style="padding:10px 0"><div><div style="font-size:13px;font-weight:600">Phones Detected</div><div style="font-size:11px;color:#666">Device detection</div></div><span id="phonesCount" class="badge badge-warning">0</span></div>
+          <div class="tw-wrap" style="padding:10px 0"><div><div style="font-size:13px;font-weight:600">Eyes Detected</div><div style="font-size:11px;color:#666">Face validation</div></div><span id="eyesCount" class="badge badge-primary">0</span></div>
+          <div class="tw-wrap" style="padding:10px 0;border-bottom:none"><div><div style="font-size:13px;font-weight:600">Session Time</div><div style="font-size:11px;color:#666">Active monitoring</div></div><span id="sessionTime" class="badge badge-neutral">00:00</span></div>
+        </div>
+      </div>
+
+      <!-- AI Models Info -->
+      <div class="card">
+        <div class="card-header"><div class="card-title">🤖 AI Models Active</div></div>
+        <div class="card-body" style="padding-top:8px">
+          <div class="tw-wrap" style="padding:10px 0"><div><div style="font-size:13px;font-weight:600">Face Detection</div><div style="font-size:11px;color:#666">Haar Cascade Classifier</div></div><span class="badge badge-success">Active</span></div>
+          <div class="tw-wrap" style="padding:10px 0"><div><div style="font-size:13px;font-weight:600">Eye Detection</div><div style="font-size:11px;color:#666">Haar Cascade Classifier</div></div><span class="badge badge-success">Active</span></div>
+          <div class="tw-wrap" style="padding:10px 0"><div><div style="font-size:13px;font-weight:600">Object Detection</div><div style="font-size:11px;color:#666">Contour Analysis</div></div><span class="badge badge-success">Active</span></div>
+          <div class="tw-wrap" style="padding:10px 0;border-bottom:none"><div><div style="font-size:13px;font-weight:600">Real-time Processing</div><div style="font-size:11px;color:#666">30 FPS target</div></div><span id="processingStatus" class="badge badge-neutral">Inactive</span></div>
+        </div>
+      </div>
+
+      <!-- Quick Actions -->
+      <div class="card">
+        <div class="card-header"><div class="card-title">⚡ Quick Actions</div></div>
+        <div class="card-body">
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn btn-sm" onclick="simulateDetection('face')">👤 Simulate Face Detection</button>
+            <button class="btn btn-sm" onclick="simulateDetection('multiple')">👥 Simulate Multiple Faces</button>
+            <button class="btn btn-sm" onclick="simulateDetection('phone')">📱 Simulate Phone Detection</button>
+            <button class="btn btn-sm" onclick="clearDetections()">🗑 Clear Results</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ VIEW: SETTINGS ══ -->
+<div id="v-settings" class="view">
+  <div class="ptb"><div class="pt">Settings & User Management</div><div class="ps">Configure roles, access control, alert delivery, and system defaults</div></div>
+  <div class="stab-nav">
+    <div class="stab active" onclick="swtab(this,'stab-users')">👥 User Management</div>
+    <div class="stab" onclick="swtab(this,'stab-alerts')">🔔 Alert Delivery</div>
+    <div class="stab" onclick="swtab(this,'stab-system')">⚙ System Defaults</div>
+  </div>
+  <div id="stab-users">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><div style="font-size:15px;font-weight:700">Users & Role-Based Access</div><button class="btn btn-primary btn-sm" onclick="om('m-adduser')">+ Add User</button></div>
+    <div class="tw" style="margin-bottom:24px">
+      <table>
+        <thead><tr><th>Name</th><th>Employee ID</th><th>Email</th><th>Role</th><th>2FA</th><th>Last Login</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          <tr><td><div style="display:flex;align-items:center;gap:8px"><div class="cav" style="width:28px;height:28px;font-size:11px;background:linear-gradient(135deg,var(--primary),var(--primary-l))">AD</div><span style="font-size:13px;font-weight:600">Admin User</span></div></td><td style="font-size:12px;color:var(--text-light)">FAC2024001</td><td style="font-size:12px;color:var(--text-light)">admin@inst.edu</td><td><span class="badge badge-primary">Admin</span></td><td><span class="badge badge-success">Enabled</span></td><td style="font-size:12px;color:var(--text-light)">Now</td><td><span class="badge badge-success">Active</span></td><td><button class="btn btn-ghost btn-xs" onclick="showToast('Edit user modal — coming soon','primary')">Edit</button></td></tr>
+          <tr><td><div style="display:flex;align-items:center;gap:8px"><div class="cav" style="width:28px;height:28px;font-size:11px;background:linear-gradient(135deg,#7c3aed,#a78bfa)">OB</div><span style="font-size:13px;font-weight:600">Dr. Priya Sharma</span></div></td><td style="font-size:12px;color:var(--text-light)">FAC2024012</td><td style="font-size:12px;color:var(--text-light)">p.sharma@inst.edu</td><td><span class="badge badge-neutral">Observer</span></td><td><span class="badge badge-neutral">Disabled</span></td><td style="font-size:12px;color:var(--text-light)">Yesterday</td><td><span class="badge badge-success">Active</span></td><td><button class="btn btn-ghost btn-xs" onclick="showToast('Edit user modal — coming soon','primary')">Edit</button></td></tr>
+          <tr><td><div style="display:flex;align-items:center;gap:8px"><div class="cav" style="width:28px;height:28px;font-size:11px;background:linear-gradient(135deg,#0891b2,#22d3ee)">RA</div><span style="font-size:13px;font-weight:600">Rajesh Anand</span></div></td><td style="font-size:12px;color:var(--text-light)">FAC2024018</td><td style="font-size:12px;color:var(--text-light)">r.anand@inst.edu</td><td><span class="badge badge-accent">Analyst</span></td><td><span class="badge badge-success">Enabled</span></td><td style="font-size:12px;color:var(--text-light)">Mar 22</td><td><span class="badge badge-success">Active</span></td><td><button class="btn btn-ghost btn-xs" onclick="showToast('Edit user modal — coming soon','primary')">Edit</button></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div style="font-size:15px;font-weight:700;margin-bottom:12px">Role Permissions Matrix</div>
+    <div class="tw">
+      <table>
+        <thead><tr><th>Permission</th><th>Admin</th><th>Observer</th><th>Analyst</th><th>Viewer</th></tr></thead>
+        <tbody>
+          <tr><td style="font-size:13px">View Dashboard & KPIs</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
+          <tr><td style="font-size:13px">Start / Stop Exam Monitoring</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td></tr>
+          <tr><td style="font-size:13px">View Evidence & Frames</td><td>✅</td><td>✅</td><td>✅</td><td>❌</td></tr>
+          <tr><td style="font-size:13px">Resolve / Dismiss Alerts</td><td>✅</td><td>❌</td><td>✅</td><td>❌</td></tr>
+          <tr><td style="font-size:13px">Generate & Download Reports</td><td>✅</td><td>✅</td><td>✅</td><td>✅</td></tr>
+          <tr><td style="font-size:13px">Manage Users & Roles</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td></tr>
+          <tr><td style="font-size:13px">Configure System Settings</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td></tr>
+          <tr><td style="font-size:13px">Add / Remove Websites</td><td>✅</td><td>❌</td><td>✅</td><td>❌</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div id="stab-alerts" style="display:none">
+    <div style="font-size:15px;font-weight:700;margin-bottom:16px">Alert Delivery Channels</div>
+    <div class="card"><div class="card-body">
+      <div class="tw-wrap"><div><div class="twl">📧 Email Alerts</div><div class="tws">admin@institution.edu · IT-security@institution.edu</div></div><label class="toggle"><input type="checkbox" checked/><span class="ts"></span></label></div>
+      <div class="tw-wrap"><div><div class="twl">📱 SMS Alerts (High only)</div><div class="tws">+91 98765 43210 · +91 87654 32109</div></div><label class="toggle"><input type="checkbox"/><span class="ts"></span></label></div>
+      <div class="tw-wrap"><div><div class="twl">💬 Slack — #security-alerts</div><div class="tws">Webhook: hooks.slack.com/services/T0123…</div></div><label class="toggle"><input type="checkbox" checked/><span class="ts"></span></label></div>
+      <div class="tw-wrap"><div><div class="twl">🔔 In-App Notifications</div><div class="tws">Badge + toast on alert creation</div></div><label class="toggle"><input type="checkbox" checked/><span class="ts"></span></label></div>
+      <div class="tw-wrap" style="border-bottom:none"><div><div class="twl">📟 Webhook (Custom)</div><div class="tws">POST to https://your-api.com/alerts</div></div><label class="toggle"><input type="checkbox"/><span class="ts"></span></label></div>
+    </div></div>
+  </div>
+  <div id="stab-system" style="display:none">
+    <div style="font-size:15px;font-weight:700;margin-bottom:16px">System Defaults</div>
+    <div class="card"><div class="card-body">
+      <div class="tw-wrap"><div><div class="twl">Auto-start monitoring on session create</div><div class="tws">Begin AI monitoring automatically when an exam session is opened</div></div><label class="toggle"><input type="checkbox" checked/><span class="ts"></span></label></div>
+      <div class="tw-wrap"><div><div class="twl">AI Face Detection</div><div class="tws">Count faces and verify identity against enrolled photo</div></div><label class="toggle"><input type="checkbox" checked/><span class="ts"></span></label></div>
+      <div class="tw-wrap"><div><div class="twl">Tab Switch Detection</div><div class="tws">Flag when candidate leaves the exam browser window</div></div><label class="toggle"><input type="checkbox" checked/><span class="ts"></span></label></div>
+      <div class="tw-wrap"><div><div class="twl">Phone / Object Detection</div><div class="tws">Detect electronic devices in live video frame</div></div><label class="toggle"><input type="checkbox" checked/><span class="ts"></span></label></div>
+      <div class="tw-wrap"><div><div class="twl">Auto-archive after 90 days</div><div class="tws">Move resolved alerts and evidence to cold storage</div></div><label class="toggle"><input type="checkbox"/><span class="ts"></span></label></div>
+      <div class="divider"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px">
+        <div><label class="fl">Default scan frequency</label><select class="input" style="font-size:13px"><option>Every 10 minutes</option><option>Every 30 minutes</option><option>Hourly</option></select></div>
+        <div><label class="fl">Report retention</label><select class="input" style="font-size:13px"><option>90 days</option><option>180 days</option><option>1 year</option><option>Indefinite</option></select></div>
+        <div><label class="fl">AI model version</label><select class="input" style="font-size:13px"><option>v3.2 (Stable)</option><option>v3.3-beta</option><option>v2.8 (Legacy)</option></select></div>
+      </div>
+      <div style="margin-top:16px"><button class="btn btn-primary btn-sm" onclick="showToast('System settings saved successfully','success')">Save Changes</button></div>
+    </div></div>
+  </div>
+</div>
+
+<!-- ══ VIEW: DESIGN SYSTEM ══ -->
+<div id="v-ds" class="view">
+  <div class="ptb"><div class="pt">🎨 Design System</div><div class="ps">Color tokens, typography scale, component library, icons, and layout grid — Experiment 5 deliverable</div></div>
+
+  <div class="ds-section">
+    <div class="ds-section-title">Color Tokens</div>
+    <div class="ds-section-sub">All colors use CSS custom properties. Use semantic names — never raw hex values in components.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px">
+      <div class="ds-token"><div class="ds-color-swatch" style="background:#2B7A78"></div><div class="ds-token-body"><div class="ds-token-name">Primary</div><div class="ds-token-val">--primary: #2B7A78</div></div></div>
+      <div class="ds-token"><div class="ds-color-swatch" style="background:#3aafa9"></div><div class="ds-token-body"><div class="ds-token-name">Primary Light</div><div class="ds-token-val">--primary-l: #3aafa9</div></div></div>
+      <div class="ds-token"><div class="ds-color-swatch" style="background:#1f5c5a"></div><div class="ds-token-body"><div class="ds-token-name">Primary Dark</div><div class="ds-token-val">--primary-d: #1f5c5a</div></div></div>
+      <div class="ds-token"><div class="ds-color-swatch" style="background:#e8f5f5"></div><div class="ds-token-body"><div class="ds-token-name">Primary BG</div><div class="ds-token-val">--primary-bg: #e8f5f5</div></div></div>
+      <div class="ds-token"><div class="ds-color-swatch" style="background:#F2C14E"></div><div class="ds-token-body"><div class="ds-token-name">Accent</div><div class="ds-token-val">--accent: #F2C14E</div></div></div>
+      <div class="ds-token"><div class="ds-color-swatch" style="background:#E85A4F"></div><div class="ds-token-body"><div class="ds-token-name">Danger</div><div class="ds-token-val">--danger: #E85A4F</div></div></div>
+      <div class="ds-token"><div class="ds-color-swatch" style="background:#4CAF50"></div><div class="ds-token-body"><div class="ds-token-name">Success</div><div class="ds-token-val">--success: #4CAF50</div></div></div>
+      <div class="ds-token"><div class="ds-color-swatch" style="background:#F97316"></div><div class="ds-token-body"><div class="ds-token-name">Warning</div><div class="ds-token-val">--warning: #F97316</div></div></div>
+      <div class="ds-token"><div class="ds-color-swatch" style="background:#F6F7F9;border-bottom:1px solid #E5E7EB"></div><div class="ds-token-body"><div class="ds-token-name">Background</div><div class="ds-token-val">--bg: #F6F7F9</div></div></div>
+      <div class="ds-token"><div class="ds-color-swatch" style="background:#333333"></div><div class="ds-token-body"><div class="ds-token-name">Text Dark</div><div class="ds-token-val">--text: #333333</div></div></div>
+      <div class="ds-token"><div class="ds-color-swatch" style="background:#666666"></div><div class="ds-token-body"><div class="ds-token-name">Text Mid</div><div class="ds-token-val">--text-mid: #666666</div></div></div>
+      <div class="ds-token"><div class="ds-color-swatch" style="background:#999999"></div><div class="ds-token-body"><div class="ds-token-name">Text Light</div><div class="ds-token-val">--text-light: #999999</div></div></div>
+    </div>
+  </div>
+
+  <div class="ds-section">
+    <div class="ds-section-title">Typography Scale</div>
+    <div class="ds-section-sub">Font: Inter (Google Fonts). Baseline grid: 8px. Line-height multiplier: 1.5.</div>
+    <div style="border:1px solid var(--border);border-radius:var(--rl);overflow:hidden">
+      <div class="ds-type-row" style="padding:16px 20px;border-bottom:1px solid #F3F4F6"><div class="ds-type-label">H1 — 28px Bold</div><div style="font-size:28px;font-weight:700">AI Malpractice Detection</div></div>
+      <div class="ds-type-row" style="padding:16px 20px;border-bottom:1px solid #F3F4F6"><div class="ds-type-label">H2 — 22px Bold</div><div style="font-size:22px;font-weight:700">Admin Dashboard Overview</div></div>
+      <div class="ds-type-row" style="padding:16px 20px;border-bottom:1px solid #F3F4F6"><div class="ds-type-label">H3 — 18px SemiBold</div><div style="font-size:18px;font-weight:600">Exam Session Timeline</div></div>
+      <div class="ds-type-row" style="padding:16px 20px;border-bottom:1px solid #F3F4F6"><div class="ds-type-label">Card Title — 15px Bold</div><div style="font-size:15px;font-weight:700">Live Alerts Feed</div></div>
+      <div class="ds-type-row" style="padding:16px 20px;border-bottom:1px solid #F3F4F6"><div class="ds-type-label">Body — 16px Regular</div><div style="font-size:16px;font-weight:400">Candidate Chinni Krishna was flagged for using a mobile device during Midterm CS101.</div></div>
+      <div class="ds-type-row" style="padding:16px 20px;border-bottom:1px solid #F3F4F6"><div class="ds-type-label">UI — 14px Medium</div><div style="font-size:14px;font-weight:500">Filter by severity, type, and date range</div></div>
+      <div class="ds-type-row" style="padding:16px 20px"><div class="ds-type-label">Micro — 12px Regular</div><div style="font-size:12px;font-weight:400;color:var(--text-light)">Last scan: Today 10:42 AM · Every 10 min</div></div>
+    </div>
+  </div>
+
+  <div class="ds-section">
+    <div class="ds-section-title">Button Components</div>
+    <div class="ds-section-sub">All buttons use .btn base class. Variants: Primary, Secondary, Danger, Accent, Ghost. Sizes: default, sm, xs.</div>
+    <div style="display:flex;flex-direction:column;gap:12px">
+      <div class="ds-comp-row"><button class="btn btn-primary">Primary Button</button><button class="btn btn-secondary">Secondary Button</button><button class="btn btn-danger">Danger Button</button><button class="btn btn-accent">Accent Button</button><button class="btn btn-ghost">Ghost Button</button></div>
+      <div class="ds-comp-row"><button class="btn btn-primary btn-sm">Primary SM</button><button class="btn btn-secondary btn-sm">Secondary SM</button><button class="btn btn-danger btn-sm">Danger SM</button><button class="btn btn-ghost btn-sm">Ghost SM</button></div>
+      <div class="ds-comp-row"><button class="btn btn-primary btn-xs">Primary XS</button><button class="btn btn-secondary btn-xs">Secondary XS</button><button class="btn btn-danger btn-xs">Danger XS</button><button class="btn btn-ghost btn-xs">Ghost XS</button></div>
+    </div>
+  </div>
+
+  <div class="ds-section">
+    <div class="ds-section-title">Badge Components</div>
+    <div class="ds-section-sub">Badges communicate status. Use the correct semantic badge — never color badges arbitrarily.</div>
+    <div class="ds-comp-row">
+      <span class="badge badge-danger">High / Danger</span>
+      <span class="badge badge-warning">Medium / Warning</span>
+      <span class="badge badge-accent">Low / Accent</span>
+      <span class="badge badge-success">Success / Resolved</span>
+      <span class="badge badge-primary">Info / Primary</span>
+      <span class="badge badge-neutral">Neutral / Default</span>
+    </div>
+  </div>
+
+  <div class="ds-section">
+    <div class="ds-section-title">Input Components</div>
+    <div class="ds-section-sub">All inputs use .input class with 1.5px border, 8px border-radius. Focus ring: 3px teal at 12% opacity.</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:16px;background:var(--bg);border-radius:var(--r)">
+      <div><label class="fl">Text Input</label><input class="input" placeholder="Enter username"/></div>
+      <div><label class="fl">Password Input</label><input class="input" type="password" placeholder="Enter password"/></div>
+      <div><label class="fl">Select / Dropdown</label><select class="input"><option>Admin</option><option>Observer</option></select></div>
+      <div><label class="fl">Date Input</label><input class="input" type="date"/></div>
+      <div><label class="fl">URL Input</label><input class="input" type="url" placeholder="https://exam.portal.edu"/></div>
+      <div><label class="fl">Disabled Input</label><input class="input" placeholder="Disabled" disabled style="opacity:.5;cursor:not-allowed"/></div>
+    </div>
+  </div>
+
+  <div class="ds-section">
+    <div class="ds-section-title">Icon Library</div>
+    <div class="ds-section-sub">Feather-style icons (24px, 2px stroke, round caps). All SVGs inline for performance.</div>
+    <div class="ds-icon-grid">
+      <div class="ds-icon-item"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg><span>Dashboard</span></div>
+      <div class="ds-icon-item"><svg viewBox="0 0 24 24"><path d="M15 10l4.553-2.069A1 1 0 0121 8.87V15.13a1 1 0 01-1.447.9L15 14"/><rect x="1" y="6" width="15" height="12" rx="2"/></svg><span>Video</span></div>
+      <div class="ds-icon-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 014 10"/></svg><span>Globe</span></div>
+      <div class="ds-icon-item"><svg viewBox="0 0 24 24"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/></svg><span>Alert</span></div>
+      <div class="ds-icon-item"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>Report</span></div>
+      <div class="ds-icon-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 010 14.14"/></svg><span>Settings</span></div>
+      <div class="ds-icon-item"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>User / Face</span></div>
+      <div class="ds-icon-item"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg><span>Phone</span></div>
+      <div class="ds-icon-item"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/></svg><span>Tab/Screen</span></div>
+      <div class="ds-icon-item"><svg viewBox="0 0 24 24"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg><span>Bell</span></div>
+      <div class="ds-icon-item"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/></svg><span>Logout</span></div>
+      <div class="ds-icon-item"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg><span>Check</span></div>
+    </div>
+  </div>
+
+  <div class="ds-section">
+    <div class="ds-section-title">Spacing & Layout Grid</div>
+    <div class="ds-section-sub">8px baseline grid. Canvas: 1440×1024. Max content width: 1280px. 12-column grid, 24px gutters, 40px margins.</div>
+    <div style="padding:16px;background:var(--bg);border-radius:var(--r)">
+      <div style="display:flex;gap:0;margin-bottom:12px">
+        <div style="display:flex;flex-direction:column;align-items:center;gap:4px;margin-right:16px" v-for="s in [4,8,12,16,20,24,32,40,48,64]">
+        </div>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px">
+        <div style="width:4px;height:24px;background:var(--primary);border-radius:2px"></div><span style="font-size:11px;line-height:24px;margin-right:8px">4px</span>
+        <div style="width:8px;height:24px;background:var(--primary);border-radius:2px"></div><span style="font-size:11px;line-height:24px;margin-right:8px">8px</span>
+        <div style="width:16px;height:24px;background:var(--primary);border-radius:2px"></div><span style="font-size:11px;line-height:24px;margin-right:8px">16px</span>
+        <div style="width:24px;height:24px;background:var(--primary);border-radius:2px"></div><span style="font-size:11px;line-height:24px;margin-right:8px">24px</span>
+        <div style="width:32px;height:24px;background:var(--primary);border-radius:2px"></div><span style="font-size:11px;line-height:24px;margin-right:8px">32px</span>
+        <div style="width:40px;height:24px;background:var(--primary);border-radius:2px"></div><span style="font-size:11px;line-height:24px;margin-right:8px">40px</span>
+        <div style="width:48px;height:24px;background:var(--primary-l);border-radius:2px"></div><span style="font-size:11px;line-height:24px;margin-right:8px">48px</span>
+        <div style="width:64px;height:24px;background:var(--primary-l);border-radius:2px"></div><span style="font-size:11px;line-height:24px;margin-right:8px">64px</span>
+      </div>
+      <div style="font-size:13px;color:var(--text-mid)"><strong>Border radius:</strong> 8px (components) · 12px (cards) · 100px (pills/badges) · <strong>Shadows:</strong> 1px blur (default) · 4–12px (hover/modal)</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ VIEW: ANNOTATIONS ══ -->
+<div id="v-ann" class="view">
+  <div class="ptb"><div class="pt">📋 Annotations & User Story Mapping</div><div class="ps">Each screen mapped to user stories · acceptance criteria · Experiment 5 scoring rubric</div></div>
+
+  <div style="background:linear-gradient(135deg,var(--primary-bg),var(--accent-bg));border:1px solid var(--border);border-radius:var(--rl);padding:20px;margin-bottom:24px">
+    <div style="font-size:15px;font-weight:700;margin-bottom:10px">Experiment 5 — Scoring Rubric</div>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px">
+      <div style="background:#fff;border-radius:var(--r);padding:14px;border:1px solid var(--border)"><div style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:4px">Usability & Consistency — 4 marks</div><div style="font-size:12px;color:var(--text-mid)">Consistent components, clear hierarchy, labels, focus outlines, keyboard accessibility, WCAG 2.1 AA contrast</div></div>
+      <div style="background:#fff;border-radius:var(--r);padding:14px;border:1px solid var(--border)"><div style="font-size:13px;font-weight:700;color:var(--warning);margin-bottom:4px">Interactivity — 3 marks</div><div style="font-size:12px;color:var(--text-mid)">Modal flows, filters, report progress animation, diff viewer highlight toggle, toast notifications, sidebar collapse</div></div>
+      <div style="background:#fff;border-radius:var(--r);padding:14px;border:1px solid var(--border)"><div style="font-size:13px;font-weight:700;color:var(--success);margin-bottom:4px">Requirement Alignment — 3 marks</div><div style="font-size:12px;color:var(--text-mid)">All 8 screens implemented, user story annotations, sample data (Chinni Krishna, exam.portal.edu)</div></div>
+    </div>
+  </div>
+
+  <div class="ann-screen">
+    <div class="ann-screen-header">
+      <div><div class="ann-screen-title">Screen 1 — Login</div><div class="ann-screen-id">Node: S01 · Flow entry point</div></div>
+      <span class="ann-score-chip" style="background:var(--success-bg);color:#2e7d32">✅ Fully implemented</span>
+    </div>
+    <div class="ann-body">
+      <div class="ann-note"><div class="ann-note-type">User Story</div><div class="ann-note-title">US-01: Secure Login</div><div class="ann-note-body">As an admin, I want to log in with my credentials and role so that I can access the appropriate dashboard features securely.</div></div>
+      <div class="ann-note warning"><div class="ann-note-type">Acceptance Criteria</div><div class="ann-note-title">AC-01: Authentication</div><div class="ann-note-body">Fields validated before submission. Error shown for empty fields. Role selector changes permissions. "Forgot password" triggers email flow.</div></div>
+      <div class="ann-note success"><div class="ann-note-type">Design Decision</div><div class="ann-note-title">Accessibility First</div><div class="ann-note-body">All inputs have visible labels (not placeholder-only). High contrast (#333 on #fff). Enter key triggers login. Focus ring visible on all interactive elements.</div></div>
+    </div>
+  </div>
+
+  <div class="ann-screen">
+    <div class="ann-screen-header">
+      <div><div class="ann-screen-title">Screen 2 — Admin Dashboard</div><div class="ann-screen-id">Node: S02 · Primary hub after login</div></div>
+      <span class="ann-score-chip" style="background:var(--success-bg);color:#2e7d32">✅ Fully implemented</span>
+    </div>
+    <div class="ann-body">
+      <div class="ann-note"><div class="ann-note-type">User Story</div><div class="ann-note-title">US-02: System Overview</div><div class="ann-note-body">As an admin, I want to see a real-time summary of active exams, flagged sessions, and website health so I can prioritise my response actions.</div></div>
+      <div class="ann-note warning"><div class="ann-note-type">Acceptance Criteria</div><div class="ann-note-title">AC-02: KPIs + Live Feed</div><div class="ann-note-body">3 KPI cards visible above fold. Live alerts feed updates with severity badges. Quick action buttons route to Exam/Website/Report screens. Sidebar collapses.</div></div>
+      <div class="ann-note accent"><div class="ann-note-type">Interaction Note</div><div class="ann-note-title">Onboarding Tour</div><div class="ann-note-body">First-time admin sees 3-step tooltip tour. Help icon in top nav re-triggers tour. Tour highlights Dashboard, Start Monitoring, and View Evidence.</div></div>
+    </div>
+  </div>
+
+  <div class="ann-screen">
+    <div class="ann-screen-header">
+      <div><div class="ann-screen-title">Screen 3 — Exam Monitoring</div><div class="ann-screen-id">Node: S03 · Live surveillance view</div></div>
+      <span class="ann-score-chip" style="background:var(--success-bg);color:#2e7d32">✅ Fully implemented</span>
+    </div>
+    <div class="ann-body">
+      <div class="ann-note"><div class="ann-note-type">User Story</div><div class="ann-note-title">US-03: Live Surveillance</div><div class="ann-note-body">As an invigilator, I want to monitor exam candidates in real time and be notified of suspicious behaviour so I can take immediate action.</div></div>
+      <div class="ann-note warning"><div class="ann-note-type">Acceptance Criteria</div><div class="ann-note-title">AC-03: Detection Display</div><div class="ann-note-body">Video feed shows AI confidence overlay. Risk chip is colour-coded. Timeline shows all events with icons. Candidate list scrollable with flag badges. Click opens Evidence modal.</div></div>
+      <div class="ann-note success"><div class="ann-note-type">Sample Data</div><div class="ann-note-title">Chinni Krishna (21CSE251)</div><div class="ann-note-body">Midterm CS101 · Seat A-14 · 2 flags: Tab switch at 09:18 (12s) and phone detected at 09:22 (AI 94%). Evidence modal has 3 frames + timeline.</div></div>
+    </div>
+  </div>
+
+  <div class="ann-screen">
+    <div class="ann-screen-header">
+      <div><div class="ann-screen-title">Screen 4 — Website Monitoring</div><div class="ann-screen-id">Node: S04 · Change detection dashboard</div></div>
+      <span class="ann-score-chip" style="background:var(--success-bg);color:#2e7d32">✅ Fully implemented</span>
+    </div>
+    <div class="ann-body">
+      <div class="ann-note"><div class="ann-note-type">User Story</div><div class="ann-note-title">US-04: Website Integrity</div><div class="ann-note-body">As a security officer, I want to detect unauthorised changes to exam portal websites so I can prevent misinformation and alert candidates.</div></div>
+      <div class="ann-note warning"><div class="ann-note-type">Acceptance Criteria</div><div class="ann-note-title">AC-04: Diff Viewer</div><div class="ann-note-body">Sites listed with status dots. View Diff opens side-by-side modal with highlighted changes. Changelog summarises what changed. Revert and Send Alert actions available.</div></div>
+      <div class="ann-note accent"><div class="ann-note-type">Sample Data</div><div class="ann-note-title">exam.portal.edu</div><div class="ann-note-body">2 changes: registration date (Mar 25 → Apr 10) and exam hall (Block A-101 → Block C-204). Severity: Medium. Error state shown for hallticket.cbse.gov.in.</div></div>
+    </div>
+  </div>
+
+  <div class="ann-screen">
+    <div class="ann-screen-header">
+      <div><div class="ann-screen-title">Screen 5 — Alerts Centre</div><div class="ann-screen-id">Node: S05 · Centralised alert management</div></div>
+      <span class="ann-score-chip" style="background:var(--success-bg);color:#2e7d32">✅ Fully implemented</span>
+    </div>
+    <div class="ann-body">
+      <div class="ann-note"><div class="ann-note-type">User Story</div><div class="ann-note-title">US-05: Alert Triage</div><div class="ann-note-body">As an admin, I want to filter, assign, and resolve alerts in bulk so that I can efficiently manage the incident backlog during high-volume exam periods.</div></div>
+      <div class="ann-note warning"><div class="ann-note-type">Acceptance Criteria</div><div class="ann-note-title">AC-05: Bulk Actions</div><div class="ann-note-body">Filters (severity, type, date) narrow table instantly. Master checkbox selects all. Bulk toolbar shows Mark Reviewed, Export CSV, Generate Report. Each row has View/Assign/Resolve.</div></div>
+      <div class="ann-note success"><div class="ann-note-type">Data Completeness</div><div class="ann-note-title">7 Realistic Alerts</div><div class="ann-note-body">Mix of Exam (face, tab, phone) and Website (content change, error) alerts. Timestamps, candidate IDs, seat numbers, and AI confidence scores all populated.</div></div>
+    </div>
+  </div>
+
+  <div class="ann-screen">
+    <div class="ann-screen-header">
+      <div><div class="ann-screen-title">Screen 6 — Reports</div><div class="ann-screen-id">Node: S06 · Report generation & preview</div></div>
+      <span class="ann-score-chip" style="background:var(--success-bg);color:#2e7d32">✅ Fully implemented</span>
+    </div>
+    <div class="ann-body">
+      <div class="ann-note"><div class="ann-note-type">User Story</div><div class="ann-note-title">US-06: Compliance Reporting</div><div class="ann-note-body">As an administrator, I want to generate formatted reports of exam violations and website changes so I can submit evidence to disciplinary committees.</div></div>
+      <div class="ann-note warning"><div class="ann-note-type">Acceptance Criteria</div><div class="ann-note-title">AC-06: Animated Generation</div><div class="ann-note-body">Progress bar animates over ~3s with step labels. Preview shows KPI cards, bar chart, line chart, and top 10 flagged sessions table. Download triggers toast.</div></div>
+      <div class="ann-note accent"><div class="ann-note-type">Interaction Note</div><div class="ann-note-title">Progress Steps</div><div class="ann-note-body">Generation steps: "Collecting exam data" → "Aggregating violations" → "Rendering charts" → "Building PDF". Each step visible in micro-label below progress bar.</div></div>
+    </div>
+  </div>
+
+  <div class="ann-screen">
+    <div class="ann-screen-header">
+      <div><div class="ann-screen-title">Screen 7 — Settings / User Management</div><div class="ann-screen-id">Node: S07 · Admin control panel</div></div>
+      <span class="ann-score-chip" style="background:var(--success-bg);color:#2e7d32">✅ Fully implemented</span>
+    </div>
+    <div class="ann-body">
+      <div class="ann-note"><div class="ann-note-type">User Story</div><div class="ann-note-title">US-07: Access Control</div><div class="ann-note-body">As a super-admin, I want to manage user roles and configure system behaviour so that access is restricted appropriately and the system behaves correctly by default.</div></div>
+      <div class="ann-note warning"><div class="ann-note-type">Acceptance Criteria</div><div class="ann-note-title">AC-07: RBAC & Toggles</div><div class="ann-note-body">3 tabs: Users, Alert Delivery, System. Users table with role badges and 2FA status. Permission matrix (4 roles × 8 permissions). Add User modal with 2FA toggle. All toggles functional.</div></div>
+      <div class="ann-note success"><div class="ann-note-type">Sample Data</div><div class="ann-note-title">3 Realistic Users</div><div class="ann-note-body">Admin (FAC2024001), Observer Dr. Priya Sharma (FAC2024012), Analyst Rajesh Anand (FAC2024018). Last login, status, and 2FA state all populated.</div></div>
+    </div>
+  </div>
+
+  <div class="ann-screen">
+    <div class="ann-screen-header">
+      <div><div class="ann-screen-title">Screen 8 — Help / Onboarding Overlay</div><div class="ann-screen-id">Node: S08 · First-time user guided tour</div></div>
+      <span class="ann-score-chip" style="background:var(--success-bg);color:#2e7d32">✅ Fully implemented</span>
+    </div>
+    <div class="ann-body">
+      <div class="ann-note"><div class="ann-note-type">User Story</div><div class="ann-note-title">US-08: Onboarding</div><div class="ann-note-body">As a new admin, I want a guided tour of the dashboard so that I can quickly understand how to start monitoring, read alerts, and view evidence.</div></div>
+      <div class="ann-note warning"><div class="ann-note-type">Acceptance Criteria</div><div class="ann-note-title">AC-08: 3-Step Tour</div><div class="ann-note-body">Tour triggers automatically on first login. 3 tooltips: Dashboard overview, Start Monitoring, View Evidence. Progress dots shown. Back/Next navigation. "Got it" closes overlay.</div></div>
+      <div class="ann-note accent"><div class="ann-note-type">Re-trigger</div><div class="ann-note-title">Help Icon</div><div class="ann-note-body">Question mark icon in top navigation re-opens the onboarding tour at any time. Backdrop dims the UI to focus attention on each tooltip step.</div></div>
+    </div>
+  </div>
+
+  <div style="background:var(--primary-bg);border-radius:var(--rl);padding:20px;border:1px solid rgba(43,122,120,.2);margin-top:8px">
+    <div style="font-size:15px;font-weight:700;margin-bottom:12px;color:var(--primary)">Prototype Flow Map</div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600">
+      <span style="padding:6px 12px;background:#fff;border-radius:100px;border:1px solid var(--border)">🔐 Login</span>
+      <span style="color:var(--primary)">→</span>
+      <span style="padding:6px 12px;background:#fff;border-radius:100px;border:1px solid var(--border)">📊 Dashboard</span>
+      <span style="color:var(--primary)">→</span>
+      <span style="padding:6px 12px;background:#fff;border-radius:100px;border:1px solid var(--border)">🎥 Exam Monitor</span>
+      <span style="color:var(--primary)">→</span>
+      <span style="padding:6px 12px;background:var(--danger-bg);border-radius:100px;border:1px solid rgba(232,90,79,.3)">🔍 Evidence Modal</span>
+      <span style="color:var(--primary)">→</span>
+      <span style="padding:6px 12px;background:#fff;border-radius:100px;border:1px solid var(--border)">🚨 Alerts</span>
+      <span style="color:var(--primary)">→</span>
+      <span style="padding:6px 12px;background:#fff;border-radius:100px;border:1px solid var(--border)">📄 Reports</span>
+      <span style="color:var(--primary)">→</span>
+      <span style="padding:6px 12px;background:var(--success-bg);border-radius:100px;border:1px solid rgba(76,175,80,.3)">⬇ Download</span>
+    </div>
+  </div>
+</div>
+
+    </main>
+  </div>
+</div>
+
+<script>
+async function loginUser() {
+    const username = document.getElementById("username").value;
+    const password = document.getElementById("password").value;
+
+    const res = await fetch("http://127.0.0.1:8000/login", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ username, password })
+    });
+
+    const data = await res.json();
+
+    if (data.status === "success") {
+        alert("Login Success ✅");
+        // Transition to dashboard
+        document.getElementById('s-login').classList.remove('active');
+        document.getElementById('s-app').classList.add('active');
+        // Load initial data
+        loadAlerts();
+    } else {
+        alert("Login Failed ❌");
+    }
+}
+
+function sendAlert(type) {
+    fetch("http://127.0.0.1:8000/alert", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            type: type,
+            time: new Date().toLocaleString()
+        })
+    });
+}
+
+async function loadAlerts() {
+    const res = await fetch("http://127.0.0.1:8000/alerts");
+    const data = await res.json();
+
+    const table = document.getElementById("alertTable").querySelector("tbody");
+    table.innerHTML = ""; // clear old data
+
+    data.forEach(alert => {
+        const row = `<tr>
+            <td>${alert.type}</td>
+            <td>${alert.time}</td>
+        </tr>`;
+        table.innerHTML += row;
+    });
+}
+
+async function loadReports() {
+    try {
+        const res = await fetch("http://127.0.0.1:8000/reports");
+        const data = await res.json();
+        
+        const table = document.getElementById("reportsTable").querySelector("tbody");
+        const noReports = document.getElementById("noReports");
+        
+        table.innerHTML = ""; // clear old data
+        
+        if (data.length === 0) {
+            noReports.style.display = "block";
+            return;
+        }
+        
+        noReports.style.display = "none";
+        
+        data.forEach(report => {
+            const row = `<tr>
+                <td style="padding:8px;border:1px solid #ddd;">${report.id}</td>
+                <td style="padding:8px;border:1px solid #ddd;">${report.title}</td>
+                <td style="padding:8px;border:1px solid #ddd;">${report.generated_at}</td>
+                <td style="padding:8px;border:1px solid #ddd;">${report.total_alerts}</td>
+                <td style="padding:8px;border:1px solid #ddd;">${report.high_priority_alerts}</td>
+                <td style="padding:8px;border:1px solid #ddd;">
+                    <button onclick="viewReport(${report.id})" class="btn btn-primary btn-xs">View</button>
+                    <button onclick="downloadReport(${report.id})" class="btn btn-ghost btn-xs">Download</button>
+                </td>
+            </tr>`;
+            table.innerHTML += row;
+        });
+        
+    } catch (error) {
+        console.error('Error loading reports:', error);
+        showToast('Error loading reports', 'danger');
+    }
+}
+
+async function viewReport(reportId) {
+    try {
+        const res = await fetch(`http://127.0.0.1:8000/report/${reportId}`);
+        const report = await res.json();
+        
+        if (report.error) {
+            showToast('Report not found', 'danger');
+            return;
+        }
+        
+        // For now, just show a toast with summary
+        showToast(`Report ${report.id}: ${report.total_alerts} alerts, ${report.high_priority_alerts} high priority`, 'primary');
+        
+        // You can add a modal to show full report details later
+        console.log('Full report:', report);
+        
+    } catch (error) {
+        console.error('Error viewing report:', error);
+        showToast('Error viewing report', 'danger');
+    }
+}
+
+function downloadReport(reportId) {
+    // For now, just show a toast - you can implement actual download later
+    showToast(`Downloading report ${reportId}...`, 'primary');
+}
+
+function showReportTab(tab) {
+    const generateTab = document.getElementById('report-generate');
+    const listTab = document.getElementById('report-list');
+    const tabs = document.querySelectorAll('#v-reports .stab');
+    
+    if (tab === 'generate') {
+        generateTab.style.display = 'block';
+        listTab.style.display = 'none';
+        tabs[0].classList.add('active');
+        tabs[1].classList.remove('active');
+    } else {
+        generateTab.style.display = 'none';
+        listTab.style.display = 'block';
+        tabs[0].classList.remove('active');
+        tabs[1].classList.add('active');
+        loadReports(); // Load reports when switching to list tab
+    }
+}
+
+// AI DETECTION FUNCTIONS
+let detectionInterval = null;
+let sessionStartTime = null;
+let detectionStats = {
+    faces: 0,
+    multiFaces: 0,
+    phones: 0,
+    eyes: 0,
+    tabSwitches: 0,
+    windowFocus: true,
+    lastFocusTime: Date.now()
+};
+
+// Website change detection variables
+let tabSwitchStartTime = null;
+let tabSwitchDuration = 0;
+let isTabSwitched = false;
+let windowCount = 1;
+let originalWindowId = null;
+
+async function startDetection() {
+    try {
+        const stream = await navigator.mediaDevices.getUserMedia({ 
+            video: { 
+                width: 640, 
+                height: 480,
+                facingMode: 'user'
+            } 
+        });
+        
+        const video = document.getElementById('cameraFeed');
+        const placeholder = document.getElementById('cameraPlaceholder');
+        const canvas = document.getElementById('detectionCanvas');
+        
+        video.srcObject = stream;
+        video.style.display = 'block';
+        canvas.style.display = 'block';
+        placeholder.style.display = 'none';
+        
+        // Start backend detection session
+        const response = await fetch('http://127.0.0.1:8000/detection/start', {
+            method: 'POST'
+        });
+        const result = await response.json();
+        
+        // Update UI
+        document.getElementById('detectionStatus').textContent = 'Active';
+        document.getElementById('detectionStatus').className = 'badge badge-success';
+        document.getElementById('startDetectionBtn').disabled = true;
+        document.getElementById('stopDetectionBtn').disabled = false;
+        document.getElementById('processingStatus').textContent = 'Active';
+        document.getElementById('processingStatus').className = 'badge badge-success';
+        
+        sessionStartTime = Date.now();
+        
+        // Start website change detection
+        startWebsiteChangeDetection();
+        
+        // Start detection loop
+        detectionInterval = setInterval(() => {
+            processFrame();
+            updateSessionTime();
+        }, 1000); // Process every second
+        
+        showToast('AI Detection Started', 'success');
+        
+    } catch (error) {
+        console.error('Error starting detection:', error);
+        showToast('Camera access denied or backend not running', 'danger');
+    }
+}
+
+async function stopDetection() {
+    if (detectionInterval) {
+        clearInterval(detectionInterval);
+        detectionInterval = null;
+    }
+    
+    // Stop website change detection
+    stopWebsiteChangeDetection();
+    
+    // Stop camera
+    const video = document.getElementById('cameraFeed');
+    if (video.srcObject) {
+        const stream = video.srcObject;
+        const tracks = stream.getTracks();
+        tracks.forEach(track => track.stop());
+        video.srcObject = null;
+    }
+    
+    // Stop backend detection
+    try {
+        await fetch('http://127.0.0.1:8000/detection/stop', {
+            method: 'POST'
+        });
+    } catch (error) {
+        console.error('Error stopping detection:', error);
+    }
+    
+    // Update UI
+    document.getElementById('cameraFeed').style.display = 'none';
+    document.getElementById('detectionCanvas').style.display = 'none';
+    document.getElementById('cameraPlaceholder').style.display = 'flex';
+    document.getElementById('detectionStatus').textContent = 'Inactive';
+    document.getElementById('detectionStatus').className = 'badge badge-neutral';
+    document.getElementById('startDetectionBtn').disabled = false;
+    document.getElementById('stopDetectionBtn').disabled = true;
+    document.getElementById('processingStatus').textContent = 'Inactive';
+    document.getElementById('processingStatus').className = 'badge badge-neutral';
+    
+    showToast('AI Detection Stopped', 'primary');
+}
+
+// Website Change Detection Functions
+function startWebsiteChangeDetection() {
+    // Tab visibility change detection
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    
+    // Window focus/blur detection
+    window.addEventListener('focus', handleWindowFocus);
+    window.addEventListener('blur', handleWindowBlur);
+    
+    // Detect new windows/tabs (limited by browser security)
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    
+    // Mouse leave detection (user might be moving mouse to switch tabs)
+    document.addEventListener('mouseleave', handleMouseLeave);
+    document.addEventListener('mouseenter', handleMouseEnter);
+    
+    // Keyboard shortcuts that might indicate cheating
+    document.addEventListener('keydown', handleKeyDown);
+    
+    // Initialize window tracking
+    originalWindowId = Date.now().toString();
+    windowCount = 1;
+    
+    console.log('Website change detection started');
+}
+
+function stopWebsiteChangeDetection() {
+    document.removeEventListener('visibilitychange', handleVisibilityChange);
+    window.removeEventListener('focus', handleWindowFocus);
+    window.removeEventListener('blur', handleWindowBlur);
+    window.removeEventListener('beforeunload', handleBeforeUnload);
+    document.removeEventListener('mouseleave', handleMouseLeave);
+    document.removeEventListener('mouseenter', handleMouseEnter);
+    document.removeEventListener('keydown', handleKeyDown);
+    
+    console.log('Website change detection stopped');
+}
+
+async function handleVisibilityChange() {
+    if (document.hidden) {
+        // Tab switched away
+        tabSwitchStartTime = Date.now();
+        isTabSwitched = true;
+        detectionStats.tabSwitches++;
+        
+        console.log('Tab switched away');
+        
+        // Send alert to backend
+        await sendWebsiteChangeAlert('Tab Switch', 'User switched to another tab', 'warning');
+        
+        // Update UI
+        updateDetectionStats({detections: [{type: 'Tab Switch', severity: 'warning'}]});
+    } else {
+        // Tab switched back
+        if (isTabSwitched && tabSwitchStartTime) {
+            const duration = Date.now() - tabSwitchStartTime;
+            tabSwitchDuration = duration;
+            
+            console.log(`Tab switched back after ${duration}ms`);
+            
+            // Send alert for return with duration
+            await sendWebsiteChangeAlert('Tab Return', `Returned after ${Math.round(duration/1000)}s away`, 'info');
+        }
+        isTabSwitched = false;
+        tabSwitchStartTime = null;
+    }
+}
+
+async function handleWindowFocus() {
+    detectionStats.windowFocus = true;
+    lastFocusTime = Date.now();
+    
+    if (isTabSwitched) {
+        // Window regained focus
+        const duration = Date.now() - tabSwitchStartTime;
+        console.log(`Window focused after ${duration}ms`);
+    }
+}
+
+async function handleWindowBlur() {
+    detectionStats.windowFocus = false;
+    
+    // This might indicate switching to another window
+    if (!isTabSwitched) {
+        console.log('Window lost focus - possible window switch');
+        await sendWebsiteChangeAlert('Window Switch', 'User switched to another window', 'warning');
+    }
+}
+
+async function handleMouseLeave(event) {
+    // If mouse leaves the window area, might be switching tabs
+    if (event.clientY <= 0 || event.clientX <= 0 || 
+        event.clientX >= window.innerWidth || event.clientY >= window.innerHeight) {
+        console.log('Mouse left window area');
+    }
+}
+
+async function handleMouseEnter(event) {
+    // Mouse re-entered window
+    if (!detectionStats.windowFocus) {
+        console.log('Mouse entered window while unfocused');
+    }
+}
+
+async function handleKeyDown(event) {
+    // Detect suspicious keyboard shortcuts
+    const suspiciousKeys = [
+        event.ctrlKey && event.key === 't', // New tab
+        event.ctrlKey && event.key === 'n', // New window
+        event.ctrlKey && event.key === 'w', // Close tab
+        event.altKey && event.key === 'Tab', // Alt+Tab switch
+        event.ctrlKey && event.shiftKey && event.key === 'n' // Incognito window
+    ];
+    
+    if (suspiciousKeys.some(Boolean)) {
+        console.log(`Suspicious key combination: ${event.key} with modifiers`);
+        await sendWebsiteChangeAlert('Suspicious Key', `Pressed ${event.ctrlKey ? 'Ctrl+' : ''}${event.altKey ? 'Alt+' : ''}${event.key}`, 'danger');
+    }
+}
+
+async function handleBeforeUnload(event) {
+    // User trying to close/refresh the page
+    console.log('Page unload attempted');
+    await sendWebsiteChangeAlert('Page Close Attempt', 'User attempted to close or refresh the exam page', 'danger');
+}
+
+async function sendWebsiteChangeAlert(type, details, severity) {
+    try {
+        const alertData = {
+            type: type,
+            details: details,
+            severity: severity,
+            confidence: 0.9
+        };
+        
+        const response = await fetch('http://127.0.0.1:8000/alert', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(alertData)
+        });
+        
+        if (response.ok) {
+            // Refresh alerts display
+            loadAlerts();
+            console.log(`Website change alert sent: ${type}`);
+        }
+    } catch (error) {
+        console.error('Error sending website change alert:', error);
+    }
+}
+
+async function processFrame() {
+    const video = document.getElementById('cameraFeed');
+    const canvas = document.getElementById('detectionCanvas');
+    
+    if (!video.srcObject) return;
+    
+    const ctx = canvas.getContext('2d');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    
+    // Capture frame
+    ctx.drawImage(video, 0, 0);
+    
+    // Convert to base64
+    const imageData = canvas.toDataURL('image/jpeg', 0.8);
+    
+    try {
+        // Send to backend for processing
+        const response = await fetch('http://127.0.0.1:8000/detection/process', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ image: imageData })
+        });
+        
+        const result = await response.json();
+        
+        if (result.detections && result.detections.length > 0) {
+            displayDetections(result.detections);
+            updateDetectionStats(result.detections);
+        }
+        
+    } catch (error) {
+        console.error('Error processing frame:', error);
+    }
+}
+
+function displayDetections(detections) {
+    const resultsDiv = document.getElementById('detectionResults');
+    const countSpan = document.getElementById('detectionCount');
+    
+    detections.forEach(detection => {
+        const detectionDiv = document.createElement('div');
+        
+        // Determine styling based on severity
+        let borderColor = '#3b82f6'; // default blue
+        let bgColor = '#f0f9ff'; // default light blue
+        let textColor = '#1e40af'; // default dark blue
+        
+        if (detection.severity === 'danger') {
+            borderColor = '#dc2626';
+            bgColor = '#fef2f2';
+            textColor = '#991b1b';
+        } else if (detection.severity === 'warning') {
+            borderColor = '#d97706';
+            bgColor = '#fffbeb';
+            textColor = '#92400e';
+        } else if (detection.severity === 'success') {
+            borderColor = '#16a34a';
+            bgColor = '#f0fdf4';
+            textColor = '#166534';
+        }
+        
+        detectionDiv.style.cssText = `padding:8px;margin:4px 0;border-radius:4px;border-left:4px solid ${borderColor};background:${bgColor};`;
+        
+        let details = '';
+        if (detection.confidence) {
+            details += ` | Confidence: ${(detection.confidence * 100).toFixed(1)}%`;
+        }
+        if (detection.count !== undefined) {
+            details += ` | Count: ${detection.count}`;
+        }
+        if (detection.area) {
+            details += ` | Area: ${detection.area.toFixed(0)}`;
+        }
+        if (detection.aspect_ratio) {
+            details += ` | Ratio: ${detection.aspect_ratio.toFixed(2)}`;
+        }
+        if (detection.brightness_diff) {
+            details += ` | Brightness diff: ${detection.brightness_diff.toFixed(0)}`;
+        }
+        if (detection.reason) {
+            details += ` | ${detection.reason}`;
+        }
+        
+        detectionDiv.innerHTML = `
+            <div style="font-weight:600;color:${textColor}">${detection.type}${details}</div>
+            <div style="font-size:11px;color:#666;margin-top:2px">${new Date().toLocaleTimeString()}</div>
+        `;
+        resultsDiv.appendChild(detectionDiv);
+    });
+    
+    // Update count
+    const totalDetections = resultsDiv.children.length;
+    countSpan.textContent = `${totalDetections} detections`;
+    
+    // Auto-scroll to bottom
+    resultsDiv.scrollTop = resultsDiv.scrollHeight;
+}
+
+function updateDetectionStats(detections) {
+    detections.forEach(detection => {
+        if (detection.type === 'Face Detected') {
+            detectionStats.faces += detection.count;
+        } else if (detection.type === 'Multiple Faces Detected') {
+            detectionStats.multiFaces += detection.count;
+        } else if (detection.type === 'Phone Detected') {
+            detectionStats.phones += detection.count;
+        } else if (detection.type === 'Eyes Detected') {
+            detectionStats.eyes += detection.count;
+        } else if (detection.type === 'Tab Switch') {
+            detectionStats.tabSwitches++;
+        }
+    });
+    
+    document.getElementById('facesCount').textContent = detectionStats.faces;
+    document.getElementById('multiFacesCount').textContent = detectionStats.multiFaces;
+    document.getElementById('phonesCount').textContent = detectionStats.phones;
+    document.getElementById('eyesCount').textContent = detectionStats.eyes;
+    document.getElementById('tabSwitchesCount').textContent = detectionStats.tabSwitches;
+}
+
+function updateSessionTime() {
+    if (!sessionStartTime) return;
+    
+    const elapsed = Math.floor((Date.now() - sessionStartTime) / 1000);
+    const minutes = Math.floor(elapsed / 60);
+    const seconds = elapsed % 60;
+    
+    document.getElementById('sessionTime').textContent = 
+        `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+}
+
+async function checkDetectionStatus() {
+    try {
+        const response = await fetch('http://127.0.0.1:8000/detection/status');
+        const status = await response.json();
+        
+        showToast(`Detection: ${status.active ? 'Active' : 'Inactive'} | Alerts: ${status.alerts_count}`, 'primary');
+        
+    } catch (error) {
+        showToast('Backend not running', 'danger');
+    }
+}
+
+function captureFrame() {
+    const video = document.getElementById('cameraFeed');
+    const canvas = document.getElementById('detectionCanvas');
+    
+    if (!video.srcObject) {
+        showToast('Camera not active', 'warning');
+        return;
+    }
+    
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0);
+    
+    showToast('Frame captured for analysis', 'success');
+}
+
+function toggleDetectionOverlay() {
+    const canvas = document.getElementById('detectionCanvas');
+    canvas.style.display = canvas.style.display === 'none' ? 'block' : 'none';
+}
+
+function simulateDetection(type) {
+    const mockDetections = [];
+    
+    if (type === 'face') {
+        mockDetections.push({
+            type: 'Face Detected',
+            confidence: 0.92,
+            count: 1
+        });
+    } else if (type === 'multiple') {
+        mockDetections.push({
+            type: 'Multiple Faces Detected',
+            confidence: 0.95,
+            count: 2
+        });
+    } else if (type === 'phone') {
+        mockDetections.push({
+            type: 'Phone Detected',
+            confidence: 0.87,
+            count: 1
+        });
+    }
+    
+    if (mockDetections.length > 0) {
+        displayDetections(mockDetections);
+        updateDetectionStats(mockDetections);
+        showToast(`Simulated ${type} detection`, 'primary');
+    }
+}
+
+function clearDetections() {
+    document.getElementById('detectionResults').innerHTML = 
+        '<div style="text-align:center;color:#666;padding:20px">No detections yet. Start detection to begin monitoring.</div>';
+    document.getElementById('detectionCount').textContent = '0 detections';
+    
+    detectionStats = { faces: 0, multiFaces: 0, phones: 0, eyes: 0 };
+    document.getElementById('facesCount').textContent = '0';
+    document.getElementById('multiFacesCount').textContent = '0';
+    document.getElementById('phonesCount').textContent = '0';
+    document.getElementById('eyesCount').textContent = '0';
+    
+    showToast('Detection results cleared', 'primary');
+}
+
+async function runAccuracyTest() {
+    if (!detectionInterval) {
+        showToast('Start detection first', 'warning');
+        return;
+    }
+    
+    showToast('Running accuracy calibration...', 'primary');
+    
+    // Capture a few frames and analyze
+    const testResults = [];
+    for (let i = 0; i < 3; i++) {
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        const result = await processFrame();
+        if (result && result.detections) {
+            testResults.push(...result.detections);
+        }
+    }
+    
+    // Analyze results
+    const faceDetections = testResults.filter(d => d.type.includes('Face')).length;
+    const eyeDetections = testResults.filter(d => d.type.includes('Eye')).length;
+    const phoneDetections = testResults.filter(d => d.type.includes('Phone')).length;
+    
+    let accuracy = 'Good';
+    let suggestions = [];
+    
+    if (faceDetections === 0) {
+        accuracy = 'Poor';
+        suggestions.push('Ensure face is clearly visible and well-lit');
+    } else if (faceDetections < 2) {
+        accuracy = 'Fair';
+        suggestions.push('Face detection working, but may need better lighting');
+    }
+    
+    if (eyeDetections === 0 && faceDetections > 0) {
+        suggestions.push('Eyes not detected - ensure eyes are open and visible');
+    }
+    
+    const message = `Accuracy Test: ${accuracy}\nFaces: ${faceDetections}/3, Eyes: ${eyeDetections}/3, Phones: ${phoneDetections}/3\n\nSuggestions:\n${suggestions.join('\n')}`;
+    
+    // Show detailed results
+    setTimeout(() => {
+        alert(message);
+    }, 500);
+    
+    showToast('Accuracy test completed', 'success');
+}
+</script>
+<script>
+// LOGIN
+function doLogin(){
+  const u=document.getElementById('lu').value.trim();
+  const p=document.getElementById('lp').value.trim();
+  const e=document.getElementById('lerr');
+  if(!u||!p){e.style.display='block';return;}
+  e.style.display='none';
+  const btn=event.target; btn.textContent='Signing in…'; btn.disabled=true;
+  setTimeout(()=>{
+    document.getElementById('s-login').classList.remove('active');
+    document.getElementById('s-app').classList.add('active');
+    btn.textContent='Sign In →'; btn.disabled=false;
+    setTimeout(()=>openOnb(),700);
+  },900);
+}
+function doLogout(){
+  document.getElementById('s-app').classList.remove('active');
+  document.getElementById('s-login').classList.add('active');
+  showToast('Signed out successfully','primary');
+}
+function showNav(){
+  document.getElementById('s-login').classList.remove('active');
+  document.getElementById('s-app').classList.add('active');
+}
+// VIEWS
+const views=['dashboard','exam','website','alerts','reports','ai','settings','ds','ann'];
+function showView(name){
+  views.forEach(v=>{
+    const el=document.getElementById('v-'+v);
+    if(el) el.classList.remove('active');
+    const nb=document.getElementById('nav-'+v);
+    if(nb) nb.classList.remove('active');
+  });
+  const t=document.getElementById('v-'+name);
+  if(t) t.classList.add('active');
+  const n=document.getElementById('nav-'+name);
+  if(n) n.classList.add('active');
+  window.scrollTo(0,0);
+}
+// SIDEBAR
+function togSB(){document.getElementById('sb').classList.toggle('collapsed');}
+// MODAL
+function om(id){document.getElementById(id).classList.add('open');}
+function cm(id){document.getElementById(id).classList.remove('open');}
+document.addEventListener('click',e=>{if(e.target.classList.contains('mo'))e.target.classList.remove('open');});
+// TOAST
+function showToast(msg,type='primary'){
+  const c=document.getElementById('tc');
+  const t=document.createElement('div');
+  t.className='toast '+type;
+  const ic={success:'✅',danger:'❌',warning:'⚠️',primary:'ℹ️'};
+  t.innerHTML=`<span>${ic[type]||'ℹ️'}</span><span>${msg}</span>`;
+  c.appendChild(t);
+  setTimeout(()=>{t.style.transition='opacity .3s';t.style.opacity='0';setTimeout(()=>t.remove(),300);},3200);
+}
+// ONBOARD
+function openOnb(){document.getElementById('onb').classList.add('open');showTT(1);}
+function cob(){document.getElementById('onb').classList.remove('open');}
+function showTT(n){[1,2,3].forEach(i=>{const e=document.getElementById('tt'+i);if(e)e.style.display=i===n?'block':'none';});}
+function ntt(n){showTT(n);}
+// DIFF HIGHLIGHT
+function togHL(){
+  const on=document.getElementById('ht').checked;
+  ['dh1','dh2','dh3','dh4'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(!el)return;
+    if(!on){el.style.background='transparent';el.style.color='inherit';el.style.textDecoration='none';}
+    else{el.removeAttribute('style');}
+  });
+}
+// REPORT GENERATION
+const steps=['Collecting exam session data…','Aggregating violation records…','Rendering charts & summaries…','Building PDF document…','Finalising & compressing…'];
+async function genReport(){
+  const btn=document.getElementById('grbtn');
+  const pg=document.getElementById('grprog');
+  const bar=document.getElementById('grbar');
+  const pct=document.getElementById('grpct');
+  const step=document.getElementById('grstep');
+  const prev=document.getElementById('grpreview');
+  
+  try {
+    btn.disabled=true; btn.textContent='Generating…';
+    pg.style.display='block'; prev.style.display='none';
+    
+    // Call backend API to generate report
+    const res = await fetch("http://127.0.0.1:8000/report", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({})  // Can add parameters later
+    });
+    
+    const data = await res.json();
+    
+    // Simulate progress for UI
+    let p=0,si=0;
+    const iv=setInterval(()=>{
+      p+=Math.random()*12+4;
+      if(p>=100){p=100;clearInterval(iv);
+        setTimeout(()=>{
+          pg.style.display='none';
+          prev.style.display='block';
+          btn.disabled=false;
+          btn.textContent='📄 Generate Report';
+          showToast('Report generated successfully','success');
+          loadReports(); // Refresh reports list
+        },400);
+      }
+      if(Math.floor(p/20)>si&&si<steps.length-1){si++;step.textContent=steps[si];}
+      bar.style.width=p+'%'; pct.textContent=Math.floor(p);
+    },200);
+    
+  } catch (error) {
+    console.error('Error generating report:', error);
+    btn.disabled=false;
+    btn.textContent='📄 Generate Report';
+    showToast('Error generating report','danger');
+  }
+}
+// BULK ALERTS
+function togBulk(m){document.querySelectorAll('tbody .tc').forEach(c=>c.checked=m.checked);updBulk();}
+function updBulk(){
+  const n=document.querySelectorAll('tbody .tc:checked').length;
+  const tb=document.getElementById('btb');
+  const bc=document.getElementById('bct');
+  if(tb){tb.style.display=n>0?'flex':'none';if(bc)bc.textContent=n;}
+}
+// SETTINGS TABS
+function swtab(el,tid){
+  document.querySelectorAll('.stab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  ['stab-users','stab-alerts','stab-system'].forEach(id=>{
+    const e=document.getElementById(id);
+    if(e)e.style.display=id===tid?'block':'none';
+  });
+}
+// ENTER KEY
+document.addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&document.getElementById('s-login').classList.contains('active'))doLogin();
+});
+window.onload = loadAlerts;
+</script>
+</body>
+</html>
